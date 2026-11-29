@@ -651,6 +651,11 @@ private fun VaultHomeScreenListPane(
                     .padding(contentPadding.value),
                 pullRefreshState = pullRefreshState,
             )
+
+            VaultListIndexRailOverlay(
+                list = (state.content as? VaultListState.Content.Items)?.list.orEmpty(),
+                listState = listState,
+            )
         },
         provideContentUserScrollEnabled = {
             state.content !is VaultListState.Content.Skeleton

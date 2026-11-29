@@ -1,0 +1,190 @@
+package com.artemchep.keyguard.feature.home.vault.screen
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
+import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.theme.combineAlpha
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val RAIL_MIN_SECTIONS = 4
+private const val RAIL_LINGER_MILLIS = 1_000L
+
+/** A letter the rail can jump to and the index of its section item in the list. */
+private data class VaultListIndexRailSlot(
+    val key: Char,
+    val index: Int,
+)
+
+/**
+ * The A-Z quick jump rail for the vault list, over the right edge. It appears
+ * while the list scrolls, follows the finger to a letter and jumps the list to
+ * that section, and fades out shortly after the interaction ends.
+ */
+@Composable
+internal fun VaultListIndexRailOverlay(
+    list: List<VaultItem2>,
+    listState: LazyListState,
+) {
+    val slots = remember(list) {
+        list.mapIndexedNotNull { index, model ->
+            (model as? VaultItem2.Section)
+                ?.takeIf { it.id.startsWith("decorator.title.") }
+                ?.let {
+                    VaultListIndexRailSlot(
+                        key = it.id.removePrefix("decorator.title.").firstOrNull() ?: '#',
+                        index = index,
+                    )
+                }
+        }
+    }
+    if (slots.size < RAIL_MIN_SECTIONS) {
+        return
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize(),
+    ) {
+        VaultListIndexRail(
+            slots = slots,
+            listState = listState,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 2.dp, vertical = 24.dp),
+        )
+    }
+}
+
+@Composable
+private fun VaultListIndexRail(
+    slots: List<VaultListIndexRailSlot>,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    var activeSlot by remember(slots) { mutableStateOf(-1) }
+    var linger by remember { mutableStateOf(false) }
+
+    val scrolled = listState.isScrollInProgress
+    LaunchedEffect(scrolled, dragging) {
+        if (scrolled || dragging) {
+            linger = true
+        } else {
+            delay(RAIL_LINGER_MILLIS)
+            linger = false
+        }
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (linger) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "vaultListIndexRailAlpha",
+    )
+    if (alpha <= 0.01f && !dragging) {
+        return
+    }
+
+    fun slotAt(
+        position: Int,
+        force: Boolean,
+    ) {
+        val slot = position.coerceIn(0, slots.lastIndex)
+        if (!force && slot == activeSlot) {
+            return
+        }
+        activeSlot = slot
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        scope.launch {
+            listState.scrollToItem(slots[slot].index)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .width(28.dp)
+            .fillMaxHeight()
+            .graphicsLayer {
+                this.alpha = alpha
+            },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Touches only land while the rail is visible, so a scroll
+                // that merely brushes the edge never jumps the list.
+                .pointerInput(slots, linger) {
+                    if (!linger) return@pointerInput
+                    detectTapGestures { offset ->
+                        // A tap always jumps, even to the letter it is already on.
+                        slotAt((offset.y / size.height * slots.size).toInt(), force = true)
+                    }
+                }
+                .pointerInput(slots, linger) {
+                    if (!linger) return@pointerInput
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change, _ ->
+                            change.consume()
+                            slotAt((change.position.y / size.height * slots.size).toInt(), force = false)
+                        },
+                        onDragStart = { offset ->
+                            dragging = true
+                            slotAt((offset.y / size.height * slots.size).toInt(), force = true)
+                        },
+                        onDragEnd = {
+                            dragging = false
+                        },
+                        onDragCancel = {
+                            dragging = false
+                        },
+                    )
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            slots.forEachIndexed { index, slot ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = slot.key.toString(),
+                        fontSize = 10.sp,
+                        fontWeight = if (index == activeSlot) FontWeight.Bold else FontWeight.Normal,
+                        color = LocalContentColor.current
+                            .combineAlpha(if (index == activeSlot) 1f else MediumEmphasisAlpha),
+                    )
+                }
+            }
+        }
+    }
+}
