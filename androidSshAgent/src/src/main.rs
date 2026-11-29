@@ -16,7 +16,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 const DEFAULT_COMPONENT: &str =
-    "com.artemchep.keyguard/com.artemchep.keyguard.android.sshagent.SshAgentReceiver";
+    "com.cythen.keyguard/com.artemchep.keyguard.android.sshagent.SshAgentReceiver";
 
 /// Must match `AgentBridge.SSH` in the Keyguard app.
 pub(crate) const SSH_AGENT_CONTRACT: BridgeContract = BridgeContract {

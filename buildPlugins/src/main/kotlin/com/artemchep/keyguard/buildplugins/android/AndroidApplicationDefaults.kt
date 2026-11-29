@@ -18,7 +18,7 @@ fun ApplicationExtension.configureKeyguardApplication(project: Project) {
     namespace = "com.artemchep.keyguard"
     val versionInfo = project.keyguardVersionInfo()
     defaultConfig {
-        applicationId = "com.artemchep.keyguard"
+        applicationId = "com.cythen.keyguard"
         versionCode = versionInfo.logicalVersion
         versionName = versionInfo.marketingVersion
         // Clear the app's state between orchestrated test invocations.

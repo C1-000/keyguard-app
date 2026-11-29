@@ -107,6 +107,9 @@ captures/
 # Keystore files
 # Uncomment the following line if you do not want to check your keystore files in.
 #*.jks
+# Self-build release signing (local only, do not commit)
+androidApp/keyguard-release.keystore
+androidApp/keyguard-release.properties
 
 # External native build folder generated in Android Studio 2.2 and later
 .externalNativeBuild

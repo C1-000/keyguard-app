@@ -24,7 +24,7 @@ use tracing::level_filters::LevelFilter;
 const GNUPGHOME_ENV: &str = "GNUPGHOME";
 
 const DEFAULT_COMPONENT: &str =
-    "com.artemchep.keyguard/com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver";
+    "com.cythen.keyguard/com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver";
 
 /// Must match `AgentBridge.GPG` in the Keyguard app.
 pub(crate) const GPG_AGENT_CONTRACT: BridgeContract = BridgeContract {
@@ -168,7 +168,7 @@ mod tests {
 
         assert_eq!(
             args.android_component,
-            "com.artemchep.keyguard/com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver",
+            "com.cythen.keyguard/com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver",
         );
     }
 
