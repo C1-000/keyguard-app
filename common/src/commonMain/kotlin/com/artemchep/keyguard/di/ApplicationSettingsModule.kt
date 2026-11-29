@@ -121,6 +121,7 @@ import com.artemchep.keyguard.common.usecase.GetThemeVariants
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetUiScale
 import com.artemchep.keyguard.common.usecase.GetUseExternalBrowser
+import com.artemchep.keyguard.common.usecase.GetUseTotpLiveNotification
 import com.artemchep.keyguard.common.usecase.GetVersionLog
 import com.artemchep.keyguard.common.usecase.GetWebDavTransactions
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
@@ -189,6 +190,7 @@ import com.artemchep.keyguard.common.usecase.PutThemeExpressive
 import com.artemchep.keyguard.common.usecase.PutThemeUseAmoledDark
 import com.artemchep.keyguard.common.usecase.PutUiScale
 import com.artemchep.keyguard.common.usecase.PutUseExternalBrowser
+import com.artemchep.keyguard.common.usecase.PutUseTotpLiveNotification
 import com.artemchep.keyguard.common.usecase.PutWebDavTransactions
 import com.artemchep.keyguard.common.usecase.PutWebsiteIcons
 import com.artemchep.keyguard.common.usecase.PutWriteAccess
