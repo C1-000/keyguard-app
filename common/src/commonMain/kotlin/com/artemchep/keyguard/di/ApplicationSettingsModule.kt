@@ -112,6 +112,7 @@ import com.artemchep.keyguard.common.usecase.GetSshAgentBookmarksConfig
 import com.artemchep.keyguard.common.usecase.GetSshAgentDisplayKeyNames
 import com.artemchep.keyguard.common.usecase.GetSshAgentFilter
 import com.artemchep.keyguard.common.usecase.GetSshAgentStatus
+import com.artemchep.keyguard.common.usecase.GetPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.GetSubscriptions
 import com.artemchep.keyguard.common.usecase.GetTheme
 import com.artemchep.keyguard.common.usecase.GetThemeExpressive
@@ -178,6 +179,7 @@ import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.PutSshAgent
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalCachePolicy
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalTimeout
+import com.artemchep.keyguard.common.usecase.PutPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalWindow
 import com.artemchep.keyguard.common.usecase.PutSshAgentBookmarksConfig
 import com.artemchep.keyguard.common.usecase.PutSshAgentDisplayKeyNames
