@@ -332,6 +332,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         relayServer: PasskeyRelayServer?,
     ): IO<Unit>
 
+    fun setUseTotpLiveNotification(
+        enabled: Boolean,
+    ): IO<Unit>
+
     fun setThemeUseAmoledDark(
         useAmoledDark: Boolean,
     ): IO<Unit>

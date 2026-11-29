@@ -153,6 +153,7 @@ class SettingsRepositoryImpl(
         private const val KEY_FONT = "font"
         private const val KEY_THEME = "theme"
         private const val KEY_PASSKEY_RELAY_SERVER = "passkey_hybrid.relay_server"
+        private const val KEY_TOTP_LIVE_NOTIFICATION = "totp_live_notification"
         private const val KEY_THEME_USE_AMOLED_DARK = "theme_use_amoled_dark"
         private const val KEY_THEME_M3_EXPRESSIVE = "theme_m3_expressive"
         private const val KEY_ONBOARDING_LAST_VISIT = "onboarding_last_visit"
@@ -540,6 +541,9 @@ class SettingsRepositoryImpl(
     private val passkeyRelayServerPref =
         store.getEnumNullable(KEY_PASSKEY_RELAY_SERVER, lens = PasskeyRelayServer::key)
 
+    private val useTotpLiveNotificationPref =
+        store.getBoolean(KEY_TOTP_LIVE_NOTIFICATION, true)
+
     private val colorsPref =
         store.getEnumNullable(KEY_COLORS, lens = AppColors::key)
 
@@ -691,6 +695,7 @@ class SettingsRepositoryImpl(
             fontPref,
             themePref,
             passkeyRelayServerPref,
+            useTotpLiveNotificationPref,
             colorsPref,
             localePref,
             onboardingLastVisitInstantPref,
@@ -1172,6 +1177,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(relayServer)
 
     override fun getPasskeyRelayServer() = passkeyRelayServerPref
+
+    override fun setUseTotpLiveNotification(enabled: Boolean) = useTotpLiveNotificationPref
+        .setAndCommit(enabled)
+
+    override fun getUseTotpLiveNotification() = useTotpLiveNotificationPref
 
     override fun setThemeUseAmoledDark(useAmoledDark: Boolean) = themeUseAmoledDarkPref
         .setAndCommit(useAmoledDark)

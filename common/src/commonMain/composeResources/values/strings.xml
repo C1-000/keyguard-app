@@ -2104,6 +2104,8 @@
     <string name="pref_item_nav_items_title">Navigation items</string>
     <string name="pref_item_nav_label_title">Show labels on navigation buttons</string>
     <string name="pref_item_nav_label_short_title">Show navigation labels</string>
+    <string name="pref_item_totp_live_notification_title">Live notification for one-time codes</string>
+    <string name="pref_item_totp_live_notification_text">Show the copied code with its remaining time as a live update on the lock screen and status bar (Android 16+).</string>
     <string name="navigation_items_add_item_title">Add item</string>
     <string name="navigation_items_reset_confirmation_title">Reset navigation items?</string>
     <string name="navigation_items_reset_confirmation_text">This will restore the default navigation order and visibility. Custom filters are not deleted, but their navigation items will be removed.</string>

@@ -210,6 +210,8 @@ interface SettingsReadRepository {
 
     fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
 
+    fun getUseTotpLiveNotification(): Flow<Boolean>
+
     fun getThemeUseAmoledDark(): Flow<Boolean>
 
     fun getThemeM3Expressive(): Flow<Boolean>

@@ -289,6 +289,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetThemeVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetTwoFaImpl
 import com.artemchep.keyguard.common.usecase.impl.GetUiScaleImpl
 import com.artemchep.keyguard.common.usecase.impl.GetUseExternalBrowserImpl
+import com.artemchep.keyguard.common.usecase.impl.GetUseTotpLiveNotificationImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVersionLogImpl
 import com.artemchep.keyguard.common.usecase.impl.GetWebDavTransactionsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetWebsiteIconsImpl
@@ -357,6 +358,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutThemeExpressiveImpl
 import com.artemchep.keyguard.common.usecase.impl.PutThemeImpl
 import com.artemchep.keyguard.common.usecase.impl.PutThemeUseAmoledDarkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutUiScaleImpl
+import com.artemchep.keyguard.common.usecase.impl.PutUseTotpLiveNotificationImpl
 import com.artemchep.keyguard.common.usecase.impl.PutUserExternalBrowserImpl
 import com.artemchep.keyguard.common.usecase.impl.PutWebDavTransactionsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutWebsiteIconsImpl
@@ -419,6 +421,8 @@ internal class ApplicationSettingsModule {
         single<PutThemeImpl>() bind PutTheme::class
 
         single<PutPasskeyRelayServerImpl>() bind PutPasskeyRelayServer::class
+
+        single<PutUseTotpLiveNotificationImpl>() bind PutUseTotpLiveNotification::class
 
         single<PutThemeUseAmoledDarkImpl>() bind PutThemeUseAmoledDark::class
 
@@ -595,6 +599,8 @@ internal class ApplicationSettingsModule {
         single<GetThemeImpl>() bind GetTheme::class
 
         single<GetPasskeyRelayServerImpl>() bind GetPasskeyRelayServer::class
+
+        single<GetUseTotpLiveNotificationImpl>() bind GetUseTotpLiveNotification::class
 
         single<GetThemeUseAmoledDarkImpl>() bind GetThemeUseAmoledDark::class
 

@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.os.Build
 import android.net.Uri
 import android.os.IBinder
 import android.os.Parcelable
@@ -30,6 +31,7 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.GetClipboardAutoRefresh
 import com.artemchep.keyguard.common.usecase.GetTotpCode
+import com.artemchep.keyguard.common.usecase.GetUseTotpLiveNotification
 import com.artemchep.keyguard.di.KeyguardKoinOwner
 import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.res.*
@@ -166,6 +168,8 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         val concealed: Boolean,
         val autoCopy: Boolean,
         val expiration: Instant? = null,
+        /** The full lifetime of the current code; null for non-time-based values. */
+        val period: Duration? = null,
     ) {
         enum class Type {
             VALUE,
@@ -184,6 +188,12 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
     private val clipboardAutoRefreshFlow by lazy {
         val getClipboardAutoRefresh: GetClipboardAutoRefresh by lazy { koin.get() }
         getClipboardAutoRefresh()
+            .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    }
+
+    private val useTotpLiveNotificationFlow by lazy {
+        val getUseTotpLiveNotification: GetUseTotpLiveNotification by lazy { koin.get() }
+        getUseTotpLiveNotification()
             .shareIn(scope, SharingStarted.Eagerly, replay = 1)
     }
 
@@ -243,9 +253,9 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         return getTotpCode(token)
             .mapNotNull { it.getOrNull() }
             .map {
-                val expiration = when (val counter = it.counter) {
-                    is TotpCode.TimeBasedCounter -> counter.expiration
-                    is TotpCode.IncrementBasedCounter -> null
+                val (expiration, period) = when (val counter = it.counter) {
+                    is TotpCode.TimeBasedCounter -> counter.expiration to counter.duration
+                    is TotpCode.IncrementBasedCounter -> null to null
                 }
                 CopyValueEvent(
                     type = CopyValueEvent.Type.TOTP,
@@ -255,6 +265,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
                     concealed = false,
                     autoCopy = args.autoCopy,
                     expiration = expiration,
+                    period = period,
                 )
             }
     }
@@ -309,6 +320,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
                         value = event.value,
                         autoCopy = event.autoCopy,
                         expiration = expiration - now,
+                        period = event.period,
                         alertOnlyOnce = alertOnlyOnce,
                     )
                     startForegroundWithType(notificationId, notification)
@@ -411,6 +423,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         value: String,
         autoCopy: Boolean,
         expiration: Duration?,
+        period: Duration? = null,
         alertOnlyOnce: Boolean,
         ongoing: Boolean = true,
     ): Notification {
@@ -488,7 +501,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
 
         val channelId = createNotificationChannel()
         val audioUri = getAudioUri(this)
-        return NotificationCompat.Builder(this, channelId)
+        val builder = NotificationCompat.Builder(this, channelId)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentTitle(contentTitle)
             .setContentText(contentText)
@@ -500,7 +513,31 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
             .setSilent(true)
             .setOnlyAlertOnce(alertOnlyOnce)
             .setOngoing(ongoing)
-            .build()
+
+        // Live Updates (Android 16+): a progress bar over the code's remaining
+        // time, and a status bar chip with the seconds left followed by the code.
+        // Below Android 16 a plain progress bar instead; with the setting off the
+        // notification stays exactly as it was.
+        if (expiration != null && useTotpLiveNotificationFlow.first()) {
+            val totalSeconds = period?.inWholeSeconds?.toInt()
+            val remainingSeconds = expiration.inWholeSeconds.toInt()
+            if (totalSeconds != null && totalSeconds > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                val progress = remainingSeconds.coerceIn(0, totalSeconds)
+                builder.setRequestPromotedOngoing(true)
+                builder.setShortCriticalText("$remainingSeconds\u202Fs $value")
+                builder.setStyle(
+                    NotificationCompat.ProgressStyle()
+                        .setStyledByProgress(true)
+                        .setProgress(progress)
+                        .addProgressSegment(
+                            NotificationCompat.ProgressStyle.Segment(totalSeconds),
+                        ),
+                )
+            } else if (totalSeconds != null && totalSeconds > 0) {
+                builder.setProgress(100, remainingSeconds * 100 / totalSeconds, false)
+            }
+        }
+        return builder.build()
     }
 
     private fun createNotificationChannel(): String = createNotificationChannel(
