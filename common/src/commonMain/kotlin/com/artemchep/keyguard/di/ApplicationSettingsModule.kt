@@ -275,6 +275,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetSshAgentApprovalWindowImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentApprovalWindowVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentBookmarksConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentDisplayKeyNamesImpl
+import com.artemchep.keyguard.common.usecase.impl.GetPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentFilterImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentStatusImpl
@@ -345,6 +346,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutScreenStateImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentApprovalCachePolicyImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentApprovalWindowImpl
+import com.artemchep.keyguard.common.usecase.impl.PutPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentBookmarksConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentDisplayKeyNamesImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentFilterImpl
@@ -413,6 +415,8 @@ internal class ApplicationSettingsModule {
         single<PutNavItemsConfigImpl>() bind PutNavItemsConfig::class
 
         single<PutThemeImpl>() bind PutTheme::class
+
+        single<PutPasskeyRelayServerImpl>() bind PutPasskeyRelayServer::class
 
         single<PutThemeUseAmoledDarkImpl>() bind PutThemeUseAmoledDark::class
 
@@ -587,6 +591,8 @@ internal class ApplicationSettingsModule {
         single<GetLocaleVariantsImpl>() bind GetLocaleVariants::class
 
         single<GetThemeImpl>() bind GetTheme::class
+
+        single<GetPasskeyRelayServerImpl>() bind GetPasskeyRelayServer::class
 
         single<GetThemeUseAmoledDarkImpl>() bind GetThemeUseAmoledDark::class
 

@@ -6,6 +6,11 @@ package com.artemchep.keyguard.util.fidohybrid
 class HybridQr private constructor(
     val peerIdentity: ByteArray,
     val secret: ByteArray,
+    /**
+     * Optional CTAP 2.2 QR key 2: how many public tunnel relays the browser has
+     * built in. A relay with a higher assigned number (< 256) is unknown to it.
+     */
+    val knownDomainCount: Int?,
 ) {
     fun clear() {
         peerIdentity.fill(0)
@@ -24,8 +29,11 @@ class HybridQr private constructor(
                 val map = HybridCbor.decode(bytes) as? Map<*, *> ?: error("Invalid QR map")
                 val identity = map[0L] as? ByteArray ?: error("Missing QR key")
                 val secret = map[1L] as? ByteArray ?: error("Missing QR secret")
+                val knownDomainCount = (map[2L] as? Long)
+                    ?.takeIf { it in 0..0xFFFF }
+                    ?.toInt()
                 require(identity.size == 33 && identity[0].toInt() in 2..3 && secret.size == 16)
-                return HybridQr(identity, secret)
+                return HybridQr(identity, secret, knownDomainCount)
             } finally {
                 bytes.fill(0)
             }

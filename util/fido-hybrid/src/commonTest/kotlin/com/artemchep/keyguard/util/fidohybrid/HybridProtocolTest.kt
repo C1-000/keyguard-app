@@ -1,12 +1,14 @@
 package com.artemchep.keyguard.util.fidohybrid
 
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
+import java.math.BigInteger
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HybridProtocolTest {
@@ -21,6 +23,8 @@ class HybridProtocolTest {
             )
         assertContentEquals(hex("026ff03b949241ce1dadd43519e6960e0a85b41a69a05c328103aa2bce1594ca16"), qr.peerIdentity)
         assertContentEquals(ByteArray(16) { it.toByte() }, qr.secret)
+        // Chrome announces how many public relays it has built in (CTAP 2.2 key 2).
+        assertEquals(2, qr.knownDomainCount)
         assertFalse(qr.toString().contains("FIDO"))
         qr.clear()
         assertTrue(qr.secret.all { it == 0.toByte() })
@@ -36,6 +40,19 @@ class HybridProtocolTest {
         )) {
             assertFails { HybridQr.parse(value) }
         }
+    }
+
+    @Test
+    fun qrParsesTheOptionalKnownDomainCount() {
+        val identity = ByteArray(33) { if (it == 0) 0x02 else (it % 8).toByte() }
+        val secret = ByteArray(16) { (it * 3).toByte() }
+        assertEquals(2, HybridQr.parse(qrText(0 to identity, 1 to secret, 2 to 2)).knownDomainCount)
+        // Key 2 is optional: an older QR without it means "no announcement".
+        assertNull(HybridQr.parse(qrText(0 to identity, 1 to secret)).knownDomainCount)
+        // Anything outside the 16-bit relay space is not a count; GREASE is ignored.
+        assertNull(
+            HybridQr.parse(qrText(0 to identity, 1 to secret, 2 to 65536, 65535 to 0)).knownDomainCount,
+        )
     }
 
     @Test
@@ -112,6 +129,21 @@ class HybridProtocolTest {
     private fun assertion(extra: Map<Int, Any>): ByteArray =
         byteArrayOf(2) +
             HybridCbor.encode(mapOf(1 to "example.com", 2 to ByteArray(32)) + extra)
+
+    /** Packs CBOR into the `FIDO:/` decimal encoding: 7-byte little-endian chunks, 17 digits each. */
+    private fun qrText(vararg pairs: Pair<Int, Any>): String {
+        val payload = HybridCbor.encode(pairs.toMap())
+        val widths = intArrayOf(3, 5, 8, 10, 13, 15, 17)
+        val digits = StringBuilder()
+        var offset = 0
+        while (offset < payload.size) {
+            val size = minOf(7, payload.size - offset)
+            val value = BigInteger(1, payload.copyOfRange(offset, offset + size).reversedArray())
+            digits.append(value.toString().padStart(widths[size - 1], '0'))
+            offset += size
+        }
+        return "FIDO:/$digits"
+    }
 
     private fun hex(value: String): ByteArray = value.hexToByteArray()
 }

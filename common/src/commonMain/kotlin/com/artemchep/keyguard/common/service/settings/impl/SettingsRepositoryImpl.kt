@@ -20,6 +20,7 @@ import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
@@ -151,6 +152,7 @@ class SettingsRepositoryImpl(
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_FONT = "font"
         private const val KEY_THEME = "theme"
+        private const val KEY_PASSKEY_RELAY_SERVER = "passkey_hybrid.relay_server"
         private const val KEY_THEME_USE_AMOLED_DARK = "theme_use_amoled_dark"
         private const val KEY_THEME_M3_EXPRESSIVE = "theme_m3_expressive"
         private const val KEY_ONBOARDING_LAST_VISIT = "onboarding_last_visit"
@@ -535,6 +537,9 @@ class SettingsRepositoryImpl(
     private val themePref =
         store.getEnumNullable(KEY_THEME, lens = AppTheme::key)
 
+    private val passkeyRelayServerPref =
+        store.getEnumNullable(KEY_PASSKEY_RELAY_SERVER, lens = PasskeyRelayServer::key)
+
     private val colorsPref =
         store.getEnumNullable(KEY_COLORS, lens = AppColors::key)
 
@@ -685,6 +690,7 @@ class SettingsRepositoryImpl(
             navAnimationPref,
             fontPref,
             themePref,
+            passkeyRelayServerPref,
             colorsPref,
             localePref,
             onboardingLastVisitInstantPref,
@@ -1161,6 +1167,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(theme)
 
     override fun getTheme() = themePref
+
+    override fun setPasskeyRelayServer(relayServer: PasskeyRelayServer?) = passkeyRelayServerPref
+        .setAndCommit(relayServer)
+
+    override fun getPasskeyRelayServer() = passkeyRelayServerPref
 
     override fun setThemeUseAmoledDark(useAmoledDark: Boolean) = themeUseAmoledDarkPref
         .setAndCommit(useAmoledDark)

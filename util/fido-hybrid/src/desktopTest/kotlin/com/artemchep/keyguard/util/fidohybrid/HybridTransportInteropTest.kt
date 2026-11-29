@@ -26,6 +26,8 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Independent JCA browser talks to the real Kotlin/Rust phone transport, without BLE or a relay. */
@@ -116,6 +118,52 @@ class HybridTransportInteropTest {
             assertTrue(qr.secret.all { it == 0.toByte() })
         }
 
+    @Test
+    fun runRefusesARelayTheBrowserDoesNotKnow() =
+        runTest {
+            val qr = HybridQr.parse(QR) // The Chrome QR announces two known relays.
+            var dialed = false
+            val error =
+                assertFailsWith<IllegalStateException> {
+                    HybridTransport(aaguid = ByteArray(16), relay = HybridRelay.APPLE).run(
+                        qr = qr,
+                        connector = { _, _, _ ->
+                            dialed = true
+                            error("The connector must not be reached")
+                        },
+                        advertiser = NoopAdvertiser,
+                        onWaiting = {},
+                        authenticator = TestAuthenticator { error("No request was received") },
+                    )
+                }
+            assertTrue(error.message!!.contains("does not know"))
+            assertFalse(dialed)
+            assertTrue(qr.secret.all { it == 0.toByte() })
+        }
+
+    @Test
+    fun runDialsTheChosenRelayWhenTheBrowserKnowsIt() =
+        runTest {
+            val qr = HybridQr.parse(QR)
+            val dialed = mutableListOf<HybridRelay>()
+            val error =
+                assertFailsWith<IllegalStateException> {
+                    HybridTransport(aaguid = ByteArray(16), relay = HybridRelay.APPLE).run(
+                        qr = qr,
+                        connector = { relay, _, _ ->
+                            dialed += relay
+                            error("Stop before the handshake")
+                        },
+                        advertiser = NoopAdvertiser,
+                        onWaiting = {},
+                        authenticator = TestAuthenticator { error("No request was received") },
+                    )
+                }
+            assertEquals("Stop before the handshake", error.message)
+            assertEquals(listOf(HybridRelay.APPLE), dialed)
+            assertTrue(qr.secret.all { it == 0.toByte() })
+        }
+
     private suspend fun browser(
         id: String,
         tunnel: TestTunnel,
@@ -161,6 +209,14 @@ class HybridTransportInteropTest {
         override suspend fun makeCredential(request: HybridRegistrationRequest):
             HybridResult<WebAuthnCredentialCreationResult> =
             HybridResult.Denied
+    }
+
+    private object NoopAdvertiser : HybridAdvertiser {
+        override suspend fun start(payload: ByteArray) {
+        }
+
+        override fun stop() {
+        }
     }
 
     private class TestTunnel : HybridTunnel {

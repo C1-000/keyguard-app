@@ -37,6 +37,7 @@ import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridError
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridOperation
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridPhase
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSessionState
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.done
 import com.artemchep.keyguard.res.local_network_permission_open_settings_action
@@ -59,7 +60,11 @@ import com.artemchep.keyguard.res.passkey_hybrid_intro_text
 import com.artemchep.keyguard.res.passkey_hybrid_intro_title
 import com.artemchep.keyguard.res.passkey_hybrid_permission_text
 import com.artemchep.keyguard.res.passkey_hybrid_permission_title
-import com.artemchep.keyguard.res.passkey_hybrid_relay
+import com.artemchep.keyguard.res.passkey_hybrid_relay_apple
+import com.artemchep.keyguard.res.passkey_hybrid_relay_apple_text
+import com.artemchep.keyguard.res.passkey_hybrid_relay_google
+import com.artemchep.keyguard.res.passkey_hybrid_relay_google_text
+import com.artemchep.keyguard.res.passkey_hybrid_relay_section
 import com.artemchep.keyguard.res.passkey_hybrid_requirements
 import com.artemchep.keyguard.res.passkey_hybrid_sending
 import com.artemchep.keyguard.res.passkey_hybrid_sending_text
@@ -82,6 +87,7 @@ import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
+import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.ShapedIcon
 import com.artemchep.keyguard.ui.icons.ShapedIconSize
 import com.artemchep.keyguard.ui.icons.icon
@@ -103,7 +109,7 @@ private val HybridSteps =
 @Composable
 internal fun HybridPage(state: HybridSessionState) {
     when (state.phase) {
-        HybridPhase.SCAN -> HybridIntroPage()
+        HybridPhase.SCAN -> HybridIntroPage(state)
         HybridPhase.PERMISSION -> HybridPermissionPage()
         HybridPhase.CONNECTING,
         HybridPhase.WAITING,
@@ -120,7 +126,7 @@ internal fun HybridPage(state: HybridSessionState) {
 }
 
 @Composable
-private fun HybridIntroPage() {
+private fun HybridIntroPage(state: HybridSessionState) {
     HybridStatusCard(
         icon = {
             ShapedIcon(
@@ -149,8 +155,64 @@ private fun HybridIntroPage() {
         type = SimpleNote.Type.INFO,
         text = stringResource(Res.string.passkey_hybrid_requirements),
     )
+    HybridRelayPicker(state)
     HybridFootnote(
-        text = stringResource(Res.string.passkey_hybrid_relay),
+        text = stringResource(
+            when (state.relayServer) {
+                HybridRelay.APPLE -> Res.string.passkey_hybrid_relay_apple_text
+                HybridRelay.GOOGLE -> Res.string.passkey_hybrid_relay_google_text
+            },
+        ),
+    )
+}
+
+/** Where the sign-in's encrypted tunnel goes through: one of the public FIDO relays. */
+@Composable
+private fun HybridRelayPicker(state: HybridSessionState) {
+    val relays = listOf(HybridRelay.GOOGLE, HybridRelay.APPLE)
+    Section(
+        text = stringResource(Res.string.passkey_hybrid_relay_section),
+    )
+    relays.forEachIndexed { index, relay ->
+        key(relay) {
+            HybridRelayItem(
+                relay = relay,
+                selected = state.relayServer == relay,
+                shapeState = getShapeState(relays, index) { _, _ -> true },
+                onClick = state.onRelaySelect?.let { onRelaySelect -> { onRelaySelect(relay) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HybridRelayItem(
+    relay: HybridRelay,
+    selected: Boolean,
+    shapeState: Int,
+    onClick: (() -> Unit)?,
+) {
+    val title =
+        when (relay) {
+            HybridRelay.GOOGLE -> Res.string.passkey_hybrid_relay_google
+            HybridRelay.APPLE -> Res.string.passkey_hybrid_relay_apple
+        }
+    FlatItemLayoutExpressive(
+        shapeState = shapeState,
+        leading = icon<RowScope>(Icons.Outlined.KeyguardWebsite),
+        content = {
+            FlatItemTextContent(
+                title = {
+                    Text(stringResource(title))
+                },
+            )
+        },
+        trailing = if (selected) {
+            icon<RowScope>(Icons.Outlined.Check)
+        } else {
+            null
+        },
+        onClick = onClick,
     )
 }
 

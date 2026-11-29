@@ -6,6 +6,7 @@ enum class HybridRelay(
     private val host: String,
 ) {
     GOOGLE(0, "cable.ua5v.com"),
+    APPLE(1, "cable.auth.com"),
     ;
 
     fun newTunnelUrl(id: String): String {

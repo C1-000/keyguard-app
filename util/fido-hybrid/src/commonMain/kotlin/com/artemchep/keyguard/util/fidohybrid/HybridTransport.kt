@@ -48,6 +48,17 @@ class HybridTransport(
         var eidKeys = byteArrayOf()
         var tunnelId = byteArrayOf()
         try {
+            // A browser only dials a relay that its QR announces it knows (CTAP 2.2
+            // QR key 2); computed names (256 and up) work in every browser. Failing
+            // here beats advertising into a void and waiting for a connect that
+            // never comes.
+            qr.knownDomainCount?.let { known ->
+                if (relay.domainId < 256 && relay.domainId >= known) {
+                    throw IllegalStateException(
+                        "The browser on the computer does not know relay #${relay.domainId}",
+                    )
+                }
+            }
             eidKeys = derive(qr.secret, byteArrayOf(), 1, 64)
             tunnelId = derive(qr.secret, byteArrayOf(), 2, 16)
             withTimeout(120_000) {
