@@ -55,12 +55,11 @@ class ItemDecoratorTitle<Generic, Value>(
     private var lastChar: Char? = null
 
     override suspend fun getOrNull(item: Value): Generic? {
+        // The bucket follows the device locale, so Chinese titles group by
+        // their pinyin letter instead of one group per character. Titles
+        // without a letter bucket land in the common '#' section.
         val char = selector(item)
-            ?.firstOrNull()
-            ?.uppercaseChar()
-            // Replace all non letter symbols with a common
-            // character.
-            ?.takeIf { it.isLetter() }
+            ?.let(::decoratorTitleKey)
             ?: '#'
         if (char == lastChar) {
             return null
