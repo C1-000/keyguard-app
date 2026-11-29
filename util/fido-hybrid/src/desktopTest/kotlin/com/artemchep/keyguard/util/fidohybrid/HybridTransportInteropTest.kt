@@ -121,7 +121,8 @@ class HybridTransportInteropTest {
     @Test
     fun runRefusesARelayTheBrowserDoesNotKnow() =
         runTest {
-            val qr = HybridQr.parse(QR) // The Chrome QR announces two known relays.
+            // A QR that only announces one known relay: Apple's relay (1) lies beyond it.
+            val qr = HybridQr.parse(qrText(0 to ByteArray(33) { 2 }, 1 to ByteArray(16), 2 to 1))
             var dialed = false
             val error =
                 assertFailsWith<IllegalStateException> {
@@ -136,7 +137,7 @@ class HybridTransportInteropTest {
                         authenticator = TestAuthenticator { error("No request was received") },
                     )
                 }
-            assertTrue(error.message!!.contains("does not know"))
+            assertEquals("The browser on the computer does not know relay #1", error.message)
             assertFalse(dialed)
             assertTrue(qr.secret.all { it == 0.toByte() })
         }
@@ -144,7 +145,7 @@ class HybridTransportInteropTest {
     @Test
     fun runDialsTheChosenRelayWhenTheBrowserKnowsIt() =
         runTest {
-            val qr = HybridQr.parse(QR)
+            val qr = HybridQr.parse(QR) // The Chrome QR announces two known relays; Apple is one of them.
             val dialed = mutableListOf<HybridRelay>()
             val error =
                 assertFailsWith<IllegalStateException> {
@@ -163,6 +164,21 @@ class HybridTransportInteropTest {
             assertEquals(listOf(HybridRelay.APPLE), dialed)
             assertTrue(qr.secret.all { it == 0.toByte() })
         }
+
+    /** Packs CBOR into the `FIDO:/` decimal encoding: 7-byte little-endian chunks, 17 digits each. */
+    private fun qrText(vararg pairs: Pair<Int, Any>): String {
+        val payload = HybridCbor.encode(pairs.toMap())
+        val widths = intArrayOf(3, 5, 8, 10, 13, 15, 17)
+        val digits = StringBuilder()
+        var offset = 0
+        while (offset < payload.size) {
+            val size = minOf(7, payload.size - offset)
+            val value = BigInteger(1, payload.copyOfRange(offset, offset + size).reversedArray())
+            digits.append(value.toString().padStart(widths[size - 1], '0'))
+            offset += size
+        }
+        return "FIDO:/$digits"
+    }
 
     private suspend fun browser(
         id: String,
