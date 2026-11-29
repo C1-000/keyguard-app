@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.keyvalue.backup.KeyValueBackupState
@@ -325,6 +326,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setTheme(
         theme: AppTheme?,
+    ): IO<Unit>
+
+    fun setPasskeyRelayServer(
+        relayServer: PasskeyRelayServer?,
     ): IO<Unit>
 
     fun setThemeUseAmoledDark(
