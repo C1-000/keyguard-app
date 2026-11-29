@@ -168,6 +168,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingSubscriptio
 import com.artemchep.keyguard.feature.home.settings.component.settingSubscriptionsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingThemeExpressiveProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingThemeUseAmoledDarkProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingTotpLiveNotificationProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingTwoPanelLayoutLandscapeProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingTwoPanelLayoutPortraitProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingUiScaleProvider
@@ -232,6 +233,7 @@ object Setting {
     const val PERMISSION_LOCAL_NETWORK = "permission_local_network"
     const val PERMISSION_WRITE_EXTERNAL_STORAGE = "permission_write_external_storage"
     const val PERMISSION_POST_NOTIFICATION = "permission_post_notification"
+    const val TOTP_LIVE_NOTIFICATION = "totp_live_notification"
     const val BIOMETRIC = "biometric"
     const val BIOMETRIC_REQUIRE_CONFIRMATION = "biometric_require_confirmation"
     const val FIDO2_UNLOCK = "fido2_unlock"
@@ -406,6 +408,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.PERMISSION_CAMERA to ::settingPermissionCameraProvider,
     Setting.PERMISSION_LOCAL_NETWORK to ::settingPermissionLocalNetworkProvider,
     Setting.PERMISSION_POST_NOTIFICATION to ::settingPermissionPostNotificationsProvider,
+    Setting.TOTP_LIVE_NOTIFICATION to ::settingTotpLiveNotificationProvider,
     Setting.PERMISSION_WRITE_EXTERNAL_STORAGE to ::settingPermissionWriteExternalStorageProvider,
     Setting.BIOMETRIC to ::settingBiometricsProvider,
     Setting.BIOMETRIC_REQUIRE_CONFIRMATION to ::settingBiometricsRequireConfirmationProvider,

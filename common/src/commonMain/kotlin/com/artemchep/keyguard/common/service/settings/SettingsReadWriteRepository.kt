@@ -327,6 +327,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         theme: AppTheme?,
     ): IO<Unit>
 
+    fun setUseTotpLiveNotification(
+        enabled: Boolean,
+    ): IO<Unit>
+
     fun setThemeUseAmoledDark(
         useAmoledDark: Boolean,
     ): IO<Unit>

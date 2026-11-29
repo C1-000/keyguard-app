@@ -207,6 +207,8 @@ interface SettingsReadRepository {
 
     fun getTheme(): Flow<AppTheme?>
 
+    fun getUseTotpLiveNotification(): Flow<Boolean>
+
     fun getThemeUseAmoledDark(): Flow<Boolean>
 
     fun getThemeM3Expressive(): Flow<Boolean>

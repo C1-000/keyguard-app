@@ -151,6 +151,7 @@ class SettingsRepositoryImpl(
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_FONT = "font"
         private const val KEY_THEME = "theme"
+        private const val KEY_TOTP_LIVE_NOTIFICATION = "totp_live_notification"
         private const val KEY_THEME_USE_AMOLED_DARK = "theme_use_amoled_dark"
         private const val KEY_THEME_M3_EXPRESSIVE = "theme_m3_expressive"
         private const val KEY_ONBOARDING_LAST_VISIT = "onboarding_last_visit"
@@ -535,6 +536,9 @@ class SettingsRepositoryImpl(
     private val themePref =
         store.getEnumNullable(KEY_THEME, lens = AppTheme::key)
 
+    private val useTotpLiveNotificationPref =
+        store.getBoolean(KEY_TOTP_LIVE_NOTIFICATION, true)
+
     private val colorsPref =
         store.getEnumNullable(KEY_COLORS, lens = AppColors::key)
 
@@ -685,6 +689,7 @@ class SettingsRepositoryImpl(
             navAnimationPref,
             fontPref,
             themePref,
+            useTotpLiveNotificationPref,
             colorsPref,
             localePref,
             onboardingLastVisitInstantPref,
@@ -1161,6 +1166,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(theme)
 
     override fun getTheme() = themePref
+
+    override fun setUseTotpLiveNotification(enabled: Boolean) = useTotpLiveNotificationPref
+        .setAndCommit(enabled)
+
+    override fun getUseTotpLiveNotification() = useTotpLiveNotificationPref
 
     override fun setThemeUseAmoledDark(useAmoledDark: Boolean) = themeUseAmoledDarkPref
         .setAndCommit(useAmoledDark)
