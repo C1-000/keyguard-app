@@ -9,7 +9,7 @@ import kotlinx.serialization.Transient
 @LeParcelize
 @Serializable
 object AlphabeticalSort : Sort, PureSort {
-    fun compareStr(a: String, b: String) = compareAlphabetically(a, b)
+    fun compareStr(a: String, b: String) = compareAlphabeticallyRanked(a, b)
 
     @LeIgnoredOnParcel
     @Transient
