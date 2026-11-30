@@ -1,16 +1,26 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,11 +33,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
@@ -35,9 +50,18 @@ import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private const val RAIL_MIN_SECTIONS = 4
 private const val RAIL_LINGER_MILLIS = 1_000L
+
+/** A compact strip like the system index bar: ~one line per letter, not a full-screen spread. */
+private val RAIL_SLOT_HEIGHT = 16.dp
+private val RAIL_MAX_HEIGHT = 420.dp
+
+/** The letter preview while dragging: a bubble left of the strip, at the finger. */
+private val PREVIEW_SIZE = 56.dp
+private val PREVIEW_END_PADDING = 36.dp // strip width (28) + gap (8)
 
 /** A letter the rail can jump to and the index of its section item in the list. */
 private data class VaultListIndexRailSlot(
@@ -49,11 +73,15 @@ private data class VaultListIndexRailSlot(
  * The A-Z quick jump rail for the vault list, over the right edge. It appears
  * while the list scrolls, follows the finger to a letter and jumps the list to
  * that section, and fades out shortly after the interaction ends.
+ *
+ * [contentPadding] keeps it clear of the top bar and the FAB — the overlay
+ * otherwise spans the area the collapsing toolbar floats over.
  */
 @Composable
 internal fun VaultListIndexRailOverlay(
     list: List<VaultItem2>,
     listState: LazyListState,
+    contentPadding: PaddingValues,
 ) {
     val slots = remember(list) {
         list.mapIndexedNotNull { index, model ->
@@ -72,14 +100,15 @@ internal fun VaultListIndexRailOverlay(
     }
     Box(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .padding(contentPadding),
     ) {
         VaultListIndexRail(
             slots = slots,
             listState = listState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(top = 24.dp, end = 2.dp, bottom = 24.dp),
+                .padding(end = 2.dp),
         )
     }
 }
@@ -95,6 +124,8 @@ private fun VaultListIndexRail(
     var dragging by remember { mutableStateOf(false) }
     var activeSlot by remember(slots) { mutableStateOf(-1) }
     var linger by remember { mutableStateOf(false) }
+    var previewY by remember { mutableStateOf(0f) }
+    var railHeightPx by remember { mutableStateOf(0f) }
 
     val scrolled = listState.isScrollInProgress
     LaunchedEffect(scrolled, dragging) {
@@ -129,10 +160,19 @@ private fun VaultListIndexRail(
         }
     }
 
+    // One line per letter, capped: a thumb sweeps a short strip that stays
+    // in the middle of the screen instead of spreading under the toolbar.
+    val railHeight = minOf(RAIL_SLOT_HEIGHT * slots.size, RAIL_MAX_HEIGHT)
+    val previewSizePx = with(LocalDensity.current) { PREVIEW_SIZE.toPx() }
+    // Centre the bubble on the finger, clamped to the strip.
+    val previewTopPx = (previewY - previewSizePx / 2f)
+        .coerceIn(0f, (railHeightPx - previewSizePx).coerceAtLeast(0f))
+
     Box(
         modifier = modifier
             .width(28.dp)
-            .fillMaxHeight()
+            .height(railHeight)
+            .onSizeChanged { railHeightPx = it.height.toFloat() }
             .graphicsLayer {
                 this.alpha = alpha
             },
@@ -154,10 +194,12 @@ private fun VaultListIndexRail(
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, _ ->
                             change.consume()
+                            previewY = change.position.y
                             slotAt((change.position.y / size.height * slots.size).toInt(), force = false)
                         },
                         onDragStart = { offset ->
                             dragging = true
+                            previewY = offset.y
                             slotAt((offset.y / size.height * slots.size).toInt(), force = true)
                         },
                         onDragEnd = {
@@ -184,6 +226,34 @@ private fun VaultListIndexRail(
                             .combineAlpha(if (index == activeSlot) 1f else MediumEmphasisAlpha),
                     )
                 }
+            }
+        }
+
+        // The letter under the finger while dragging; it keeps the last
+        // letter while fading out after the finger lifts.
+        AnimatedVisibility(
+            visible = dragging,
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset { IntOffset(0, previewTopPx.roundToInt()) }
+                .padding(end = PREVIEW_END_PADDING),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(PREVIEW_SIZE)
+                    .shadow(4.dp, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = (slots.getOrNull(activeSlot)?.key ?: '#').toString(),
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
