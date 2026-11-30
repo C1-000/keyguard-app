@@ -228,11 +228,9 @@ class HybridTransportInteropTest {
     }
 
     private object NoopAdvertiser : HybridAdvertiser {
-        override suspend fun start(payload: ByteArray) {
-        }
+        override suspend fun start(payload: ByteArray) = Unit
 
-        override fun stop() {
-        }
+        override fun stop() = Unit
     }
 
     private class TestTunnel : HybridTunnel {

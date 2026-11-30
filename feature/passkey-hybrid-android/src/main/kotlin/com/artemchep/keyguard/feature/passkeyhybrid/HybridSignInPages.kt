@@ -21,23 +21,15 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.common.usecase.GetPasskeyRelayServer
-import com.artemchep.keyguard.common.usecase.PutPasskeyRelayServer
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.home.settings.component.launchAppDetailsSettings
-import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
-import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridCandidate
@@ -45,7 +37,6 @@ import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridError
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridOperation
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridPhase
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSessionState
-import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.done
 import com.artemchep.keyguard.res.local_network_permission_open_settings_action
@@ -68,11 +59,6 @@ import com.artemchep.keyguard.res.passkey_hybrid_intro_text
 import com.artemchep.keyguard.res.passkey_hybrid_intro_title
 import com.artemchep.keyguard.res.passkey_hybrid_permission_text
 import com.artemchep.keyguard.res.passkey_hybrid_permission_title
-import com.artemchep.keyguard.res.passkey_hybrid_relay_apple
-import com.artemchep.keyguard.res.passkey_hybrid_relay_apple_text
-import com.artemchep.keyguard.res.passkey_hybrid_relay_google
-import com.artemchep.keyguard.res.passkey_hybrid_relay_google_text
-import com.artemchep.keyguard.res.passkey_hybrid_relay_section
 import com.artemchep.keyguard.res.passkey_hybrid_requirements
 import com.artemchep.keyguard.res.passkey_hybrid_sending
 import com.artemchep.keyguard.res.passkey_hybrid_sending_text
@@ -88,7 +74,6 @@ import com.artemchep.keyguard.res.passkey_hybrid_success_text
 import com.artemchep.keyguard.res.passkey_hybrid_waiting
 import com.artemchep.keyguard.res.passkey_hybrid_waiting_text
 import com.artemchep.keyguard.ui.Avatar
-import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
@@ -96,7 +81,6 @@ import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
-import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.ShapedIcon
 import com.artemchep.keyguard.ui.icons.ShapedIconSize
 import com.artemchep.keyguard.ui.icons.icon
@@ -106,7 +90,6 @@ import com.artemchep.keyguard.ui.theme.okContainer
 import com.artemchep.keyguard.ui.theme.onOkContainer
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.currentKoinScope
 
 private val HybridSteps =
     listOf(
@@ -167,61 +150,6 @@ private fun HybridIntroPage() {
     )
     HybridRelayPicker()
 }
-
-/**
- * Where the sign-in's encrypted tunnel goes through: one of the public FIDO
- * relays. The selection lives here, read straight from the settings, so a
- * change only re-composes this row and the footnote — feeding it into the
- * screen state instead would give the wizard a new step instance, which
- * cross-fades the whole page and resets its scroll to the top.
- */
-@Composable
-private fun HybridRelayPicker() {
-    val koin = currentKoinScope()
-    val putRelayServer = koin.get<PutPasskeyRelayServer>()
-    val windowCoroutineScope = koin.get<WindowCoroutineScope>()
-    val stored by koin.get<GetPasskeyRelayServer>()().collectAsState(initial = null)
-    val relay = stored.toHybridRelay()
-    Section(
-        text = stringResource(Res.string.passkey_hybrid_relay_section),
-    )
-    FlatDropdownSimpleExpressive(
-        leading = icon<RowScope>(Icons.Outlined.KeyguardWebsite),
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(stringResource(relay.titleRes()))
-                },
-            )
-        },
-        dropdown = listOf(HybridRelay.GOOGLE, HybridRelay.APPLE).map { option ->
-            FlatItemAction(
-                id = "passkey_hybrid.relay.${option.name.lowercase()}",
-                title = TextHolder.Value(stringResource(option.titleRes())),
-                selected = option == relay,
-                onClick = {
-                    putRelayServer(option.toPasskeyRelayServer())
-                        .launchIn(windowCoroutineScope)
-                },
-            )
-        },
-    )
-    HybridFootnote(
-        text = stringResource(relay.footnoteRes()),
-    )
-}
-
-private fun HybridRelay.titleRes(): StringResource =
-    when (this) {
-        HybridRelay.GOOGLE -> Res.string.passkey_hybrid_relay_google
-        HybridRelay.APPLE -> Res.string.passkey_hybrid_relay_apple
-    }
-
-private fun HybridRelay.footnoteRes(): StringResource =
-    when (this) {
-        HybridRelay.GOOGLE -> Res.string.passkey_hybrid_relay_google_text
-        HybridRelay.APPLE -> Res.string.passkey_hybrid_relay_apple_text
-    }
 
 /** A numbered step, laid out as the steps of the import screen were. */
 @Composable
