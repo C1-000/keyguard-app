@@ -36,6 +36,14 @@ class ItemDecoratorTitleKeyTest {
         assertEquals('B', decoratorTitleKey("北京"))
         assertEquals('H', decoratorTitleKey("华为"))
         assertEquals('Z', decoratorTitleKey("字符"))
+        assertEquals('W', decoratorTitleKey("微信"))
+        // Tone-boundary regressions: the anchor of a letter must be the very
+        // first character of that letter, or a lower-tone neighbour (哒, 咔,
+        // 趴, 丫) used to fall into the previous bucket.
+        assertEquals('D', decoratorTitleKey("达"))
+        assertEquals('K', decoratorTitleKey("咖"))
+        assertEquals('Y', decoratorTitleKey("压"))
+        assertEquals('P', decoratorTitleKey("啪"))
     }
 
     @Test
