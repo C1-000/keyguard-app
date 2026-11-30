@@ -73,6 +73,9 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
     companion object {
         private const val KEY_ARGUMENTS = "arguments"
 
+        /** The fallback progress bar counts in percent: the code's remaining share of its period. */
+        private const val PROGRESS_PERCENT = 100
+
         fun getIntent(
             context: Context,
             cipherName: String?,
@@ -539,7 +542,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
                         ),
                 )
             } else if (totalSeconds != null && totalSeconds > 0) {
-                builder.setProgress(100, remainingSeconds * 100 / totalSeconds, false)
+                builder.setProgress(PROGRESS_PERCENT, remainingSeconds * PROGRESS_PERCENT / totalSeconds, false)
             }
         }
         return builder.build()
