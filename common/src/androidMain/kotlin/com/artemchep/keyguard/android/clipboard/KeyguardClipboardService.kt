@@ -453,14 +453,20 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
                 CopyValueEvent.Type.VALUE -> org.jetbrains.compose.resources.getString(Res.string.found_value)
             }
         }
+        val remainingSeconds = expiration?.inWholeSeconds?.toInt()
+        val live = remainingSeconds != null && useTotpLiveNotificationFlow.first()
         val contentText = kotlin.run {
-            val suffix = expiration
-                ?.let { duration ->
-                    val seconds = duration.inWholeSeconds
-                    " ($seconds)"
-                }
+            val suffix = remainingSeconds
+                ?.let { seconds -> " ($seconds)" }
                 .orEmpty()
-            "$text$suffix"
+            val code = "$text$suffix"
+            // The live notification keeps the entry's name with the code on one
+            // line instead of on the header's sub-text line.
+            if (live && !name.isNullOrBlank()) {
+                "$name $code"
+            } else {
+                code
+            }
         }
 
         // Action
@@ -505,7 +511,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentTitle(contentTitle)
             .setContentText(contentText)
-            .setSubText(name)
+            .setSubText(if (live) null else name)
             .addAction(copyAction)
             .addAction(cancelAction)
             .setSmallIcon(icon)
@@ -518,9 +524,8 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         // time, and a status bar chip showing just the code (the countdown lives
         // on the bar). Below Android 16 a plain progress bar instead; with the
         // setting off the notification stays exactly as it was.
-        if (expiration != null && useTotpLiveNotificationFlow.first()) {
+        if (live && remainingSeconds != null) {
             val totalSeconds = period?.inWholeSeconds?.toInt()
-            val remainingSeconds = expiration.inWholeSeconds.toInt()
             if (totalSeconds != null && totalSeconds > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
                 val progress = remainingSeconds.coerceIn(0, totalSeconds)
                 builder.setRequestPromotedOngoing(true)
