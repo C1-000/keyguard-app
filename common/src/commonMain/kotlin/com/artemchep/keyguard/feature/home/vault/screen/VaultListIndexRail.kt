@@ -79,7 +79,7 @@ internal fun VaultListIndexRailOverlay(
             listState = listState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 2.dp, vertical = 24.dp),
+                .padding(top = 24.dp, end = 2.dp, bottom = 24.dp),
         )
     }
 }
