@@ -2930,7 +2930,11 @@
     <string name="passkey_hybrid_step_3_title">在此手机上确认</string>
     <string name="passkey_hybrid_step_3_text">选择一个通行密钥，或选择新通行密钥的保存位置，然后验证是您本人。</string>
     <string name="passkey_hybrid_requirements">保持蓝牙开启，此手机靠近计算机。这两个设备都需要网络连接。</string>
-    <string name="passkey_hybrid_relay">通过谷歌的 FIDO 中继器进行连接。两个设备之间的通信请求会被加密。中继器会记录连接时间和 IP 地址。</string>
+    <string name="passkey_hybrid_relay_section">中继服务器</string>
+    <string name="passkey_hybrid_relay_google">谷歌</string>
+    <string name="passkey_hybrid_relay_google_text">通过谷歌的 FIDO 中继器（cable.ua5v.com）进行连接。两个设备之间的通信请求会被加密。中继器会记录连接时间和 IP 地址。</string>
+    <string name="passkey_hybrid_relay_apple">苹果</string>
+    <string name="passkey_hybrid_relay_apple_text">通过苹果的 FIDO 中继器（cable.auth.com）进行连接。两个设备之间的通信请求会被加密。中继器会记录连接时间和 IP 地址。</string>
     <string name="passkey_hybrid_permission_title">允许附近设备</string>
     <string name="passkey_hybrid_permission_text">通过蓝牙，计算机可以判断这台手机就在附近。</string>
     <string name="passkey_hybrid_connecting">正在连接……</string>
