@@ -515,16 +515,16 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
             .setOngoing(ongoing)
 
         // Live Updates (Android 16+): a progress bar over the code's remaining
-        // time, and a status bar chip with the seconds left followed by the code.
-        // Below Android 16 a plain progress bar instead; with the setting off the
-        // notification stays exactly as it was.
+        // time, and a status bar chip showing just the code (the countdown lives
+        // on the bar). Below Android 16 a plain progress bar instead; with the
+        // setting off the notification stays exactly as it was.
         if (expiration != null && useTotpLiveNotificationFlow.first()) {
             val totalSeconds = period?.inWholeSeconds?.toInt()
             val remainingSeconds = expiration.inWholeSeconds.toInt()
             if (totalSeconds != null && totalSeconds > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
                 val progress = remainingSeconds.coerceIn(0, totalSeconds)
                 builder.setRequestPromotedOngoing(true)
-                builder.setShortCriticalText("$remainingSeconds\u202Fs $value")
+                builder.setShortCriticalText(value)
                 builder.setStyle(
                     NotificationCompat.ProgressStyle()
                         .setStyledByProgress(true)
