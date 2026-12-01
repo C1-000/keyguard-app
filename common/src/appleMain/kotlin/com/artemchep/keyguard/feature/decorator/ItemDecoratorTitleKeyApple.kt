@@ -18,6 +18,7 @@ import platform.Foundation.currentLocale
 import platform.Foundation.languageCode
 
 @OptIn(ExperimentalForeignApi::class)
+@Suppress("ReturnCount") // One early exit per guard: letter, locale, allocation, transform.
 internal actual fun decoratorTitleKey(title: String): Char? {
     val char = title.firstOrNull()
         ?.uppercaseChar()

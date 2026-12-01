@@ -55,6 +55,9 @@ import kotlin.math.roundToInt
 private const val RAIL_MIN_SECTIONS = 4
 private const val RAIL_LINGER_MILLIS = 1_000L
 
+/** Below this alpha the strip counts as hidden and stops drawing. */
+private const val RAIL_HIDDEN_ALPHA = 0.01f
+
 /** A compact strip like the system index bar: ~one line per letter, not a full-screen spread. */
 private val RAIL_SLOT_HEIGHT = 16.dp
 private val RAIL_MAX_HEIGHT = 420.dp
@@ -113,6 +116,7 @@ internal fun VaultListIndexRailOverlay(
     }
 }
 
+@Suppress("LongMethod", "CyclomaticComplexMethod") // The strip, its gestures and the preview are one widget.
 @Composable
 private fun VaultListIndexRail(
     slots: List<VaultListIndexRailSlot>,
@@ -141,7 +145,7 @@ private fun VaultListIndexRail(
         animationSpec = tween(durationMillis = 200),
         label = "vaultListIndexRailAlpha",
     )
-    if (alpha <= 0.01f && !dragging) {
+    if (alpha <= RAIL_HIDDEN_ALPHA && !dragging) {
         return
     }
 
