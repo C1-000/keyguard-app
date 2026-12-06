@@ -87,6 +87,7 @@ val bundledAppResources = bundledAppResourcesFrom(
     *listOfNotNull(
         ":util:instance",
         ":util:launch-at-login",
+        ":util:network-cost",
         // The passkey provider exists only on Windows; elsewhere the library is never loaded.
         ":util:windows-passkeys".takeIf { hostPlatform.isWindows },
         ":util:yubikey",
@@ -147,6 +148,10 @@ val notarizationPassword = providers.gradleProperty("notarization_password")
     .orElse("stub_password")
 val notarizationAscProvider = providers.gradleProperty("notarization_asc_provider")
     .orElse("stub_asc_provider")
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
 
 compose.desktop {
     application {

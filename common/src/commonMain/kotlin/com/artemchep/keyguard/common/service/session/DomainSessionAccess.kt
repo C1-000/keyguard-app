@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceL
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
@@ -25,6 +27,7 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetFolders
+import com.artemchep.keyguard.common.usecase.GetNetworkProxy
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCliAgentUsageHistory
@@ -61,6 +64,7 @@ class AppWorkerSessionDependencies(
     val historyRetentionWorker: HistoryRetentionWorker,
     val licenseSyncer: LicenseSyncer,
     val appLinkWorker: AppLinkWorker,
+    val offlineAttachmentReconciler: OfflineAttachmentReconciler,
 )
 
 fun interface PendingUsageHistorySessionAccess {
@@ -93,8 +97,16 @@ fun interface VaultLicenseSessionAccess {
     operator fun invoke(session: MasterSession.Key): GetLicensePremium?
 }
 
+fun interface NetworkProxySessionAccess {
+    operator fun invoke(session: MasterSession.Key): GetNetworkProxy?
+}
+
 internal fun interface AttachmentSessionAccess {
     operator fun invoke(session: MasterSession.Key): KeePassAttachmentSourceLoader?
+}
+
+fun interface OfflineAttachmentSessionAccess {
+    operator fun invoke(session: MasterSession.Key): OfflineAttachmentReader?
 }
 
 fun interface BackupConfigSessionAccess {

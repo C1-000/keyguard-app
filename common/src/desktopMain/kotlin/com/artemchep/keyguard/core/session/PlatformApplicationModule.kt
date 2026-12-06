@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderDesktop
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
@@ -34,6 +37,8 @@ import com.artemchep.keyguard.common.service.backup.SelectableBackupObjectStoreF
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.common.service.googledrive.desktopGoogleTokenSource
 import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
 import com.artemchep.keyguard.common.service.secretscan.impl.PlaintextSecretScannerImpl
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksConfigSyncer
@@ -85,7 +90,7 @@ import com.artemchep.keyguard.common.usecase.CleanUpAttachment
 import com.artemchep.keyguard.common.usecase.ClearData
 import com.artemchep.keyguard.common.usecase.ClearDataHook
 import com.artemchep.keyguard.common.usecase.ClearDataHookRegistry
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.common.usecase.GetLocale
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.PutLocale
@@ -126,6 +131,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderDesktop
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.resolve
+import com.artemchep.keyguard.util.networkcost.DesktopNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import com.artemchep.keyguard.util.traverse
 import java.io.File
 import java.nio.file.Path
@@ -317,6 +324,9 @@ class PlatformApplicationModule {
         single<AndroidIpcRegistrationService> {
             AndroidIpcRegistrationServiceNone
         }
+        single<GoogleTokenSource> {
+            desktopGoogleTokenSource()
+        }
         single<BackupObjectStoreFactory>(qualifier = named(BackupLocalObjectStoreFactoryTag)) {
             LocalFolderBackupObjectStoreFactory()
         }
@@ -327,6 +337,7 @@ class PlatformApplicationModule {
                     webDavClientFactory = get(),
                 ),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
+                googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
         }
         single {
@@ -386,6 +397,11 @@ class PlatformApplicationModule {
                 dataDirectory = get(),
             )
         }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderDesktop(
+                dataDirectory = get(),
+            )
+        }
 
         single<GetLocale> {
             GetLocaleImpl(
@@ -428,6 +444,9 @@ class PlatformApplicationModule {
         }
         single<ConnectivityService> {
             ConnectivityServiceJvm()
+        }
+        single<NetworkCostMonitor> {
+            DesktopNetworkCostMonitor()
         }
         single<FileWatcherService> {
             FileWatcherServiceJvm()

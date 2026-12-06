@@ -44,6 +44,8 @@ import com.artemchep.keyguard.common.service.extract.PlatformLinkInfoExtractorRe
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.flavor.AppDistribution
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.common.service.googledrive.appleGoogleTokenSource
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentCrypto
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentStatusService
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentStatusServiceImpl
@@ -73,7 +75,7 @@ import com.artemchep.keyguard.common.usecase.ClearData
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetAppBuildDate
 import com.artemchep.keyguard.common.usecase.GetAppBuildRef
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.common.usecase.GetLaunchAtLogin
 import com.artemchep.keyguard.common.usecase.GetLocale
 import com.artemchep.keyguard.common.usecase.GetPurchased
@@ -258,6 +260,7 @@ internal class MacosPlatformModule {
         single<CleanUpAttachment> {
             MacosCleanUpAttachment
         }
+        single<GoogleTokenSource> { appleGoogleTokenSource() }
         single<CheckWebDavConnection> {
             CheckWebDavConnectionImpl(
                 clientFactory = get(),

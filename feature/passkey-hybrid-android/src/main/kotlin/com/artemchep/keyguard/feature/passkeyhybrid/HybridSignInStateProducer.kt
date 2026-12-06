@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.passkeyhybrid
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.artemchep.keyguard.common.model.PasskeyRelayServer
+import com.artemchep.keyguard.common.service.http.proxy.KeyguardNetworkProxyJvm
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
 import com.artemchep.keyguard.common.usecase.GetCanWrite
@@ -36,12 +37,15 @@ internal fun produceHybridSignInState(): HybridSessionState {
     val collections = koin.get<GetCollections>()
     val addCredential = koin.get<AddCredentialCipher>()
     val getRelayServer = koin.get<GetPasskeyRelayServer>()
+    val networkProxy = koin.get<KeyguardNetworkProxyJvm>()
     return produceScreenState(
         key = "passkey_hybrid",
         initial = HybridSessionState(),
         args = arrayOf(getCiphers),
     ) {
         val relayFlow = getRelayServer()
+        // One client for the screen, not one per scan.
+        val connector = OkHttpHybridTunnelConnector(configure = networkProxy::install)
         HybridSessionProducer(
             scope = screenScope,
             vault =
@@ -61,7 +65,7 @@ internal fun produceHybridSignInState(): HybridSessionState {
                 val relay = relayFlow.first().toHybridRelay()
                 HybridTransport(authenticator.aaguid(), relay = relay).run(
                     qr = qr,
-                    connector = OkHttpHybridTunnelConnector(),
+                    connector = connector,
                     advertiser = AndroidHybridAdvertiser(context),
                     onWaiting = waiting,
                     authenticator = handler,

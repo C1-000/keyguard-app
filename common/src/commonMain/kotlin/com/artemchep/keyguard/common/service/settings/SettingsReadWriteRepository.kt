@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.AppReleaseCache
 import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
@@ -176,6 +177,18 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         webDavTransactions: Boolean,
     ): IO<Unit>
 
+    fun setAttachmentsOfflineAll(
+        attachmentsOfflineAll: Boolean,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineMaxSize(
+        maxSize: Long,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineNetwork(
+        network: AttachmentsOfflineNetwork,
+    ): IO<Unit>
+
     fun setSshAgent(
         sshAgent: Boolean,
     ): IO<Unit>
@@ -209,6 +222,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
     ): IO<Unit>
 
     fun setBrowserExtensionEnabled(
+        enabled: Boolean,
+    ): IO<Unit>
+
+    fun setBrowserExtensionWebSocket(
         enabled: Boolean,
     ): IO<Unit>
 

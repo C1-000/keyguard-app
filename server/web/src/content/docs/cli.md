@@ -117,7 +117,7 @@ keyguard browsers uninstall [--json] [--dev] [--browser <BROWSER>]...
 
 | Flag | Value | Description |
 | --- | --- | --- |
-| `--browser` | Browser ID | `install` and `uninstall` only. Limits the command to this browser. Repeat it for more. Without it, `install` covers the browsers it finds, and `uninstall` covers all of them. |
+| `--browser` | Browser ID | `install` and `uninstall` only. Limits the command to this browser. Repeat it for more. Without it, `install` covers the browsers it finds, or all of them on Windows, and `uninstall` covers all of them. |
 | `--dev` | None | Manages the connector of the extension's development build, `com.artemchep.keyguard.dev`, instead of `com.artemchep.keyguard`. Development builds of Keyguard always use it. |
 | `--json` | None | Prints the report, or the error, as JSON on standard output |
 
@@ -132,18 +132,39 @@ other extension needs repair.
 | `edge` | Microsoft Edge |
 | `brave` | Brave |
 | `vivaldi` | Vivaldi |
+| `chrome-beta` | Google Chrome Beta |
+| `chrome-dev` | Google Chrome Dev |
+| `chrome-canary` | Google Chrome Canary |
+| `edge-beta` | Microsoft Edge Beta |
+| `edge-dev` | Microsoft Edge Dev |
+| `edge-canary` | Microsoft Edge Canary, macOS and Windows only |
+| `brave-beta` | Brave Beta |
+| `brave-nightly` | Brave Nightly |
+| `brave-origin` | Brave Origin |
+| `brave-origin-beta` | Brave Origin Beta |
+| `brave-origin-nightly` | Brave Origin Nightly |
 | `firefox` | Firefox |
+| `librewolf` | LibreWolf |
+| `waterfox` | Waterfox |
+| `zen` | Zen Browser |
+| `floorp` | Floorp |
 
 Some browsers share a manifest, so a command for one also changes the others:
 
-- On macOS, Brave reads Chrome's folder: `chrome` and `brave` share a manifest.
-- On Windows, Brave and Vivaldi read Chrome's registry key: `chrome`, `brave`
-  and `vivaldi` share a manifest and key.
+- LibreWolf, Waterfox, Zen Browser and Floorp read Firefox's manifest:
+  `firefox`, `librewolf`, `waterfox`, `zen` and `floorp` share it on every OS.
+- On macOS, Brave and Brave Origin read Chrome's folder in every channel:
+  `chrome` and the IDs that start with `brave` share a manifest.
+- On Windows, each channel reads its stable channel's registry key, and Brave,
+  Brave Origin and Vivaldi read Chrome's: `vivaldi` and the IDs that start
+  with `chrome` or `brave` share a manifest and key, as do those that start
+  with `edge`.
 
 In Flatpak, Keyguard sees only the browsers' manifest folders that exist on
 the host, listed in [Flatpak](/docs/browser-extension/#flatpak). Only those
 browsers can be set up. To add a browser, create its folder, then restart
-Keyguard.
+Keyguard. Keyguard doesn't find Firefox's forks there: set up `firefox`, whose
+manifest they read.
 
 Each command prints one line per browser: its ID, its status and the path of
 its manifest. `not found` lines show no path.
@@ -151,13 +172,15 @@ its manifest. `not found` lines show no path.
 | Status | JSON `status` | Meaning |
 | --- | --- | --- |
 | `installed` | `installed` | The browser starts this copy's connector. |
-| `not installed` | `missing` | The browser was used, but has no manifest. |
+| `not installed` | `missing` | The browser can be set up, but has no manifest. On Windows, every browser can. |
 | `needs repair` | `stale` | The manifest, its registry key, the Flatpak wrapper or a copy of the connector differs from what `install` writes, or is a file `install` refuses to edit. |
-| `not found` | `browser_absent` | Neither the browser nor a manifest was found. |
+| `not found` | `browser_absent` | Linux and macOS only. Neither the browser nor a manifest was found. |
 
 With `--json`, the report holds `version`, `packaging` (`native`, `flatpak`,
 `appimage` or `msix`) and a `browsers` list. Each entry has `browser`, `status`,
-`detected`, `manifest` and `host`, plus `registry_key` on Windows.
+`detected`, `installable`, `manifest` and `host`, plus `registry_key` on
+Windows. `installable` is whether `install` sets the browser up: always on
+Windows, elsewhere when `detected`.
 
 On failure, the command exits with `1`. It prints the message to standard
 error, or, with `--json`, an object with `code` and `detail` to standard
@@ -166,7 +189,7 @@ and `alias` when `path` is the connector's MSIX alias.
 
 | Code | Message | Fix |
 | --- | --- | --- |
-| `browser_absent` | "`<BROWSER>` was not found; open it once, then try again" | Open the browser once, then run the command again. |
+| `browser_absent` | "`<BROWSER>` was not found; open it once, then try again" | Open the browser once, then run the command again. On Windows, only for a browser ID of another OS. |
 | `foreign_file` | "`<PATH>` was not written by Keyguard; remove it manually" | Remove the file, then run the command again. |
 | `host_missing` | "the connector is missing or can't run: `<PATH>`" | Run the `keyguard` bundled with the app. If it is, reinstall Keyguard. See [Bundled executable](#bundled-executable). If `<PATH>` is in `%LOCALAPPDATA%\Microsoft\WindowsApps`, turn on the connector's alias for this Keyguard in Windows' **App execution aliases** settings. |
 | `unsafe_file` | "cannot safely edit `<PATH>`: …" | The file or a folder above it is a link, belongs to another user, or others can write to it. Or the file isn't UTF-8 text. Fix or remove it. |

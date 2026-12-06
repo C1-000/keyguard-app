@@ -10,7 +10,10 @@ use keyguard_agent_setup::{
     FileLock, check_safe_path, open_safe_file, read_safe_text, read_text_file, wait_for_lock,
     write_safe_file,
 };
-use keyguard_cli_protocol::{browser::Channel, executable::Contents};
+use keyguard_cli_protocol::{
+    browser::{Channel, FIREFOX_EXTENSIONS},
+    executable::Contents,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -20,28 +23,6 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-
-/// The Chromium extensions that may start the release connector: the
-/// Chrome Web Store listing, which Brave, Vivaldi and Opera install from
-/// too, and the Edge Add-ons listing. Each install rewrites the allowlist,
-/// so a manifest that allows other extensions needs repair.
-const CHROMIUM_ORIGINS: &[&str] = &[
-    // Chrome Web Store.
-    "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/",
-    // Microsoft Edge Add-ons.
-    "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb/",
-];
-
-/// The unpacked development build of `browserExtension/`, whose ID the dev
-/// `key` in its `wxt.config.ts` fixes. That key is public, so anyone can load
-/// an extension with this ID: only the [`Channel::Dev`] registration allows
-/// it, never the release one.
-const DEV_EXTENSION_ORIGIN: &str = "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp/";
-
-/// The Firefox add-on, by its `browser_specific_settings.gecko.id`. Its
-/// development build has the same ID, so the host's name is what keeps the
-/// channels apart.
-const FIREFOX_EXTENSIONS: &[&str] = &["browser@keyguard.dev"];
 
 const DESCRIPTION: &str = "Keyguard browser extension connector";
 
@@ -71,6 +52,9 @@ pub(crate) struct BrowserStatus {
     /// Whether the browser was used by this user. Inside Flatpak, whether the
     /// sandbox sees the browser's manifest directory.
     pub detected: bool,
+    /// Whether `install` sets the browser up: on Windows always, elsewhere
+    /// once it is detected.
+    pub installable: bool,
     pub manifest: PathBuf,
     /// Windows: the key whose default value is the manifest's path.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -83,13 +67,14 @@ pub(crate) struct BrowserStatus {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum State {
     Installed,
-    /// The browser was used, but has no manifest. A registry key may be
-    /// left over: `install` overwrites it, and `uninstall` deletes it.
+    /// The browser is installable, but has no manifest. A registry key may
+    /// be left over: `install` overwrites it, and `uninstall` deletes it.
     Missing,
     /// The manifest, its key, the wrapper, or a copy of the connector
     /// differs from what `install` writes.
     Stale,
-    /// Neither the browser nor a manifest was found.
+    /// Neither the browser nor a manifest was found. Never on Windows,
+    /// where every browser is installable.
     BrowserAbsent,
 }
 
@@ -168,7 +153,7 @@ struct Write {
     wrapper: Option<String>,
 }
 
-/// Writes the manifests of the `selected` browsers, or of every detected
+/// Writes the manifests of the `selected` browsers, or of every installable
 /// browser, and repairs what differs.
 pub(crate) fn install(
     context: &Context,
@@ -185,13 +170,17 @@ pub(crate) fn install(
         context
             .browsers()
             .into_iter()
-            .filter(|&browser| is_detected(&context.location(browser)))
+            .filter(|&browser| {
+                let location = context.location(browser);
+                is_installable(&location, is_detected(&location))
+            })
             .collect()
     } else {
         ensure_of_this_os(context, selected)?;
         for &browser in selected {
+            let location = context.location(browser);
             ensure!(
-                is_detected(&context.location(browser)),
+                is_installable(&location, is_detected(&location)),
                 BrowsersError::BrowserAbsent { browser }
             );
         }
@@ -391,6 +380,7 @@ fn inspect(
 ) -> Result<BrowserStatus> {
     let location = command.location(browser);
     let detected = is_detected(&location);
+    let installable = is_installable(&location, detected);
     let manifest = read(command, &location.manifest);
     let key = match &location.registry_key {
         Some(key) => registry.read(key)?,
@@ -401,7 +391,7 @@ fn inspect(
         _ => None,
     };
     let status = if manifest == Found::Missing {
-        if detected {
+        if installable {
             State::Missing
         } else {
             State::BrowserAbsent
@@ -422,6 +412,7 @@ fn inspect(
         browser,
         status,
         detected,
+        installable,
         registry_key: location
             .registry_key
             .as_ref()
@@ -536,6 +527,14 @@ fn is_detected(location: &Location) -> bool {
     location.markers.iter().any(|marker| marker.exists())
 }
 
+/// Whether `install` accepts the browser, `detected` or not. A registry key
+/// points at a manifest in Keyguard's own folder, and browsers read it
+/// wherever their data is, such as a portable install's, so finding the
+/// browser guards nothing.
+fn is_installable(location: &Location, detected: bool) -> bool {
+    location.registry_key.is_some() || detected
+}
+
 /// The manifest that Keyguard writes for `channel`. It allows only the
 /// extensions of that channel.
 fn render(channel: Channel, browser: Browser, host: &Path) -> Result<String> {
@@ -558,8 +557,7 @@ fn render(channel: Channel, browser: Browser, host: &Path) -> Result<String> {
     let firefox = browser.is_firefox();
     let allowed: &[&str] = match (channel, firefox) {
         (_, true) => FIREFOX_EXTENSIONS,
-        (Channel::Production, false) => CHROMIUM_ORIGINS,
-        (Channel::Dev, false) => &[DEV_EXTENSION_ORIGIN],
+        (channel, false) => channel.chromium_origins(),
     };
     let manifest = Manifest {
         name: channel.host_name(),

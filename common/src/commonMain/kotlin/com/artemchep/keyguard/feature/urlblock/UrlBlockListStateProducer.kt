@@ -44,6 +44,8 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.collections.map
@@ -58,6 +60,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class UrlBlockListUiException(
     msg: String,
@@ -344,6 +347,29 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            // A name and a description are optional, but
+                            // the URI is not: fall back to it.
+                            val title = it.name.ifBlank { it.uri }
+                            // The URI tells apart rules that share a name.
+                            val text = if (title != it.uri) {
+                                it.uri
+                            } else {
+                                it.description
+                            }
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = title,
+                                text = text,
+                                icon = VaultItemIcon.TextIcon.short(title),
+                                accent = it.accentColor,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow
@@ -438,8 +464,8 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                         mode = mode.let(::AnnotatedString),
                         scope = scope?.let(::AnnotatedString),
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,

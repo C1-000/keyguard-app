@@ -506,6 +506,9 @@ struct ImportView: View {
         case "otp": return "clock"
         case "card": return "creditcard"
         case "identity": return "person.text.rectangle"
+        case "bankAccount": return "building.columns"
+        case "driversLicense": return "car"
+        case "passport": return "globe"
         case "note": return "note.text"
         case "sshKey": return "terminal"
         case "gpgKey": return "key.horizontal"
@@ -520,6 +523,7 @@ struct ImportView: View {
         switch kind {
         case "webdav": return ("network", L10n.prefItemAutomaticBackupsWebdavServerTitle)
         case "s3": return ("shippingbox", L10n.prefItemAutomaticBackupsS3Title)
+        case "googledrive": return ("externaldrive", L10n.prefItemAutomaticBackupsGoogleDriveTitle)
         default: return ("folder", L10n.prefItemAutomaticBackupsLocalFolderTitle)
         }
     }
@@ -532,6 +536,9 @@ struct ImportView: View {
         case "Totp": return ("clock", L10n.credentialExchangeExportCredentialTotp)
         case "Card": return ("creditcard", L10n.credentialExchangeExportCredentialCard)
         case "Identity": return ("person.text.rectangle", L10n.credentialExchangeExportCredentialIdentity)
+        case "BankAccount": return ("building.columns", L10n.cipherTypeBankAccount)
+        case "DriversLicense": return ("car", L10n.cipherTypeDriversLicense)
+        case "Passport": return ("globe", L10n.cipherTypePassport)
         case "Note": return ("note.text", L10n.credentialExchangeExportCredentialNote)
         case "Fields": return ("slider.horizontal.3", L10n.credentialExchangeExportCredentialFields)
         case "SshKey": return ("terminal", L10n.credentialExchangeExportCredentialSshKey)

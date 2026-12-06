@@ -122,6 +122,7 @@ internal class VaultSyncModule {
                     syncByBitwardenToken = get(),
                     syncByKeePassToken = get(),
                     pendingUploadGarbageCollector = get(),
+                    offlineAttachmentReconciler = get(),
                 )
             } bind SyncByToken::class
 
@@ -160,6 +161,7 @@ internal class VaultSyncModule {
                     stagingSpoolFactory = get(),
                     webDavClientFactory = get(),
                     s3ClientFactory = get(),
+                    googleDriveClientFactory = get(),
                     watchdog = get(),
                 )
             }

@@ -41,7 +41,8 @@ class BrowserConnectorClientTest {
             {
               "browser": "edge",
               "status": "stale",
-              "detected": true,
+              "detected": false,
+              "installable": true,
               "manifest": "C:\\Users\\user\\AppData\\Local\\Keyguard\\NativeMessagingHosts\\edge\\com.artemchep.keyguard.json",
               "registry_key": "HKEY_CURRENT_USER\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.artemchep.keyguard",
               "host": "C:\\Program Files\\Keyguard\\keyguard-browser-host.exe",
@@ -64,10 +65,12 @@ class BrowserConnectorClientTest {
             BrowserConnectorReport(
                 packaging = BrowserConnectorPackaging.FLATPAK,
                 browsers = listOf(
+                    // Without `installable`, as from an older CLI: it is `detected`.
                     BrowserConnectorStatus(
                         browser = BrowserConnectorBrowser.CHROME,
                         state = BrowserConnectorStatus.State.INSTALLED,
                         detected = true,
+                        installable = true,
                         manifest = "/home/user/.config/google-chrome/NativeMessagingHosts/com.artemchep.keyguard.json",
                         registryKey = null,
                         host = "/home/user/.config/google-chrome/NativeMessagingHosts/com.artemchep.keyguard-host.sh",
@@ -75,7 +78,8 @@ class BrowserConnectorClientTest {
                     BrowserConnectorStatus(
                         browser = BrowserConnectorBrowser.EDGE,
                         state = BrowserConnectorStatus.State.STALE,
-                        detected = true,
+                        detected = false,
+                        installable = true,
                         manifest = "C:\\Users\\user\\AppData\\Local\\Keyguard\\NativeMessagingHosts\\edge\\" +
                             "com.artemchep.keyguard.json",
                         registryKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\" +
@@ -86,6 +90,7 @@ class BrowserConnectorClientTest {
                         browser = BrowserConnectorBrowser.FIREFOX,
                         state = BrowserConnectorStatus.State.BROWSER_ABSENT,
                         detected = false,
+                        installable = false,
                         manifest = "/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json",
                         registryKey = null,
                         host = null,
@@ -112,9 +117,11 @@ class BrowserConnectorClientTest {
     @Test
     fun readsEachBrowserIncludingTheFlathubBuilds() {
         val ids = listOf(
-            "chrome", "chromium", "edge", "brave", "vivaldi", "firefox",
-            "chrome-flatpak", "chromium-flatpak", "edge-flatpak",
-            "brave-flatpak", "firefox-flatpak",
+            "chrome", "chromium", "edge", "brave", "vivaldi",
+            "chrome-beta", "chrome-dev", "chrome-canary", "edge-beta", "edge-dev", "edge-canary",
+            "brave-beta", "brave-nightly", "brave-origin", "brave-origin-beta", "brave-origin-nightly",
+            "firefox", "librewolf", "waterfox", "zen", "floorp",
+            "chrome-flatpak", "chromium-flatpak", "edge-flatpak", "brave-flatpak", "firefox-flatpak",
         )
         assertEquals(ids, BrowserConnectorBrowser.entries.map { it.id })
         BrowserConnectorBrowser.entries.forEach { browser ->

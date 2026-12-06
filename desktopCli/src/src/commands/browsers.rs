@@ -46,8 +46,10 @@ enum Action {
     )]
     Install {
         /// Only this browser: chrome, chromium, edge, brave, vivaldi or
-        /// firefox, or on Linux their Flathub builds, such as
-        /// chrome-flatpak. Repeat for more. Defaults to the browsers found.
+        /// firefox, or another ID that 'keyguard browsers status' lists,
+        /// such as chrome-beta, librewolf or chrome-flatpak. Repeat for
+        /// more. Defaults to the browsers found, or on Windows to all of
+        /// them.
         #[arg(
             long = "browser",
             value_name = "browser",
@@ -64,8 +66,9 @@ enum Action {
     )]
     Uninstall {
         /// Only this browser: chrome, chromium, edge, brave, vivaldi or
-        /// firefox, or on Linux their Flathub builds, such as
-        /// chrome-flatpak. Repeat for more. Defaults to all of them.
+        /// firefox, or another ID that 'keyguard browsers status' lists,
+        /// such as chrome-beta, librewolf or chrome-flatpak. Repeat for
+        /// more. Defaults to all of them.
         #[arg(
             long = "browser",
             value_name = "browser",
@@ -90,7 +93,8 @@ pub(crate) enum BrowsersError {
         #[serde(skip_serializing_if = "Option::is_none")]
         alias: Option<String>,
     },
-    /// `--browser` names a browser that was not found.
+    /// `--browser` names a browser that this OS doesn't have or, on Linux
+    /// and macOS, that was not found.
     BrowserAbsent { browser: Browser },
     /// Keyguard did not write the file at this path, so it is left alone.
     ForeignFile { path: PathBuf },
@@ -194,7 +198,8 @@ fn table(report: &Report) -> String {
                 State::BrowserAbsent => String::new(),
                 _ => browser.manifest.display().to_string(),
             };
-            format!("{:<17}{state:<15}{manifest}", browser.browser.id())
+            // The longest ID, brave-origin-nightly, and two spaces.
+            format!("{:<22}{state:<15}{manifest}", browser.browser.id())
                 .trim_end()
                 .to_owned()
                 + "\n"
