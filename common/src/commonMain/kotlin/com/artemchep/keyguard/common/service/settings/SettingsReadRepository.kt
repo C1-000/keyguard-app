@@ -50,6 +50,10 @@ interface SettingsReadRepository {
 
     fun getAutofillInlineSuggestions(): Flow<Boolean>
 
+    fun getAutofillKeyboardMoveToNextField(): Flow<Boolean>
+
+    fun getAutofillKeyboardSwitchBack(): Flow<Boolean>
+
     fun getAutofillManualSelection(): Flow<Boolean>
 
     fun getAutofillRespectAutofillOff(): Flow<Boolean>
@@ -57,6 +61,10 @@ interface SettingsReadRepository {
     fun getAutofillSaveRequest(): Flow<Boolean>
 
     fun getAutofillSaveUri(): Flow<Boolean>
+
+    fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
+
+    fun getUseTotpLiveNotification(): Flow<Boolean>
 
     fun getAdvertisePasskeysSupport(): Flow<Boolean>
 
@@ -91,6 +99,8 @@ interface SettingsReadRepository {
     fun getCheckPwnedServices(): Flow<Boolean>
 
     fun getCheckTwoFA(): Flow<Boolean>
+
+    fun getCheckPinPasswords(): Flow<Boolean>
 
     fun getCheckPasskeys(): Flow<Boolean>
 
@@ -217,10 +227,6 @@ interface SettingsReadRepository {
     fun getFont(): Flow<AppFont?>
 
     fun getTheme(): Flow<AppTheme?>
-
-    fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
-
-    fun getUseTotpLiveNotification(): Flow<Boolean>
 
     fun getThemeUseAmoledDark(): Flow<Boolean>
 

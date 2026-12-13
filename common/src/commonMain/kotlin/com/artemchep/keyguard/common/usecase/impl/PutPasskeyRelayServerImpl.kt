@@ -8,6 +8,6 @@ import com.artemchep.keyguard.common.usecase.PutPasskeyRelayServer
 class PutPasskeyRelayServerImpl(
     private val settingsReadWriteRepository: SettingsReadWriteRepository,
 ) : PutPasskeyRelayServer {
-    override fun invoke(relayServer: PasskeyRelayServer?): IO<Unit> = settingsReadWriteRepository
-        .setPasskeyRelayServer(relayServer)
+    override fun invoke(server: PasskeyRelayServer): IO<Unit> = settingsReadWriteRepository
+        .setPasskeyRelayServer(server)
 }

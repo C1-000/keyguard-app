@@ -49,6 +49,14 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         inlineSuggestions: Boolean,
     ): IO<Unit>
 
+    fun setAutofillKeyboardMoveToNextField(
+        moveToNextField: Boolean,
+    ): IO<Unit>
+
+    fun setAutofillKeyboardSwitchBack(
+        switchBack: Boolean,
+    ): IO<Unit>
+
     fun setAutofillManualSelection(
         manualSelection: Boolean,
     ): IO<Unit>
@@ -63,6 +71,14 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setAutofillSaveUri(
         saveUri: Boolean,
+    ): IO<Unit>
+
+    fun setPasskeyRelayServer(
+        server: PasskeyRelayServer?,
+    ): IO<Unit>
+
+    fun setUseTotpLiveNotification(
+        enabled: Boolean,
     ): IO<Unit>
 
     fun setAdvertisePasskeysSupport(
@@ -127,6 +143,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setCheckTwoFA(
         checkTwoFA: Boolean,
+    ): IO<Unit>
+
+    fun setCheckPinPasswords(
+        checkPinPasswords: Boolean,
     ): IO<Unit>
 
     fun setCheckPasskeys(
@@ -343,14 +363,6 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setTheme(
         theme: AppTheme?,
-    ): IO<Unit>
-
-    fun setPasskeyRelayServer(
-        relayServer: PasskeyRelayServer?,
-    ): IO<Unit>
-
-    fun setUseTotpLiveNotification(
-        enabled: Boolean,
     ): IO<Unit>
 
     fun setThemeUseAmoledDark(

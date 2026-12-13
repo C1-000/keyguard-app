@@ -91,6 +91,7 @@ import com.artemchep.keyguard.ui.focus.rememberListFocus
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
 import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
+import com.artemchep.keyguard.ui.scrollbar.rememberScrollbarSections
 import com.artemchep.keyguard.ui.skeleton.SkeletonFilter
 import com.artemchep.keyguard.ui.skeleton.SkeletonItemAvatar
 import com.artemchep.keyguard.ui.skeleton.skeletonItems
@@ -443,6 +444,9 @@ private fun VaultHomeScreenListPane(
     preselect: Boolean,
 ) {
     val itemsState = (state.content as? VaultListState.Content.Items)
+    val scrollbarSections = rememberScrollbarSections(itemsState?.list) { item ->
+        (item as? VaultItem2.Section)?.text
+    }
 
     val listRevision = itemsState?.revision
     RequestLazyListScrollOnRevision(
@@ -651,18 +655,13 @@ private fun VaultHomeScreenListPane(
                     .padding(contentPadding.value),
                 pullRefreshState = pullRefreshState,
             )
-
-            VaultListIndexRailOverlay(
-                list = (state.content as? VaultListState.Content.Items)?.list.orEmpty(),
-                listState = listState,
-                contentPadding = contentPadding.value,
-            )
         },
         provideContentUserScrollEnabled = {
             state.content !is VaultListState.Content.Skeleton
         },
         listModifier = listModifier,
         listState = listState,
+        scrollbarSections = scrollbarSections,
         contentFocus = focus.rememberScaffoldContentFocus(),
     ) {
         when (state.content) {
