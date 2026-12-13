@@ -64,8 +64,6 @@ interface SettingsReadRepository {
 
     fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
 
-    fun getUseTotpLiveNotification(): Flow<Boolean>
-
     fun getAdvertisePasskeysSupport(): Flow<Boolean>
 
     fun getAdvertisePasswordsSupport(): Flow<Boolean>

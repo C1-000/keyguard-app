@@ -129,7 +129,6 @@ import com.artemchep.keyguard.common.usecase.GetThemeUseAmoledDark
 import com.artemchep.keyguard.common.usecase.GetThemeVariants
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetUiScale
-import com.artemchep.keyguard.common.usecase.GetUseTotpLiveNotification
 import com.artemchep.keyguard.common.usecase.GetUseExternalBrowser
 import com.artemchep.keyguard.common.usecase.GetVersionLog
 import com.artemchep.keyguard.common.usecase.GetWebDavTransactions
@@ -205,7 +204,6 @@ import com.artemchep.keyguard.common.usecase.PutTheme
 import com.artemchep.keyguard.common.usecase.PutThemeExpressive
 import com.artemchep.keyguard.common.usecase.PutThemeUseAmoledDark
 import com.artemchep.keyguard.common.usecase.PutUiScale
-import com.artemchep.keyguard.common.usecase.PutUseTotpLiveNotification
 import com.artemchep.keyguard.common.usecase.PutUseExternalBrowser
 import com.artemchep.keyguard.common.usecase.PutWebDavTransactions
 import com.artemchep.keyguard.common.usecase.PutWebsiteIcons
@@ -313,7 +311,6 @@ import com.artemchep.keyguard.common.usecase.impl.GetThemeExpressiveImpl
 import com.artemchep.keyguard.common.usecase.impl.GetThemeImpl
 import com.artemchep.keyguard.common.usecase.impl.GetThemeUseAmoledDarkImpl
 import com.artemchep.keyguard.common.usecase.impl.GetThemeVariantsImpl
-import com.artemchep.keyguard.common.usecase.impl.GetUseTotpLiveNotificationImpl
 import com.artemchep.keyguard.common.usecase.impl.GetTwoFaImpl
 import com.artemchep.keyguard.common.usecase.impl.GetUiScaleImpl
 import com.artemchep.keyguard.common.usecase.impl.GetUseExternalBrowserImpl
@@ -392,7 +389,6 @@ import com.artemchep.keyguard.common.usecase.impl.PutThemeExpressiveImpl
 import com.artemchep.keyguard.common.usecase.impl.PutThemeImpl
 import com.artemchep.keyguard.common.usecase.impl.PutThemeUseAmoledDarkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutUiScaleImpl
-import com.artemchep.keyguard.common.usecase.impl.PutUseTotpLiveNotificationImpl
 import com.artemchep.keyguard.common.usecase.impl.PutUserExternalBrowserImpl
 import com.artemchep.keyguard.common.usecase.impl.PutWebDavTransactionsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutWebsiteIconsImpl
@@ -408,8 +404,6 @@ internal class ApplicationSettingsModule {
 
         single<GetPasskeysImpl>() bind GetPasskeys::class
         single<GetPasskeyRelayServerImpl>() bind GetPasskeyRelayServer::class
-
-        single<GetUseTotpLiveNotificationImpl>() bind GetUseTotpLiveNotification::class
 
         single<GetPinCodeImpl>() bind GetPinCode::class
 
@@ -461,8 +455,6 @@ internal class ApplicationSettingsModule {
 
         single<PutNavLabelImpl>() bind PutNavLabel::class
         single<PutPasskeyRelayServerImpl>() bind PutPasskeyRelayServer::class
-
-        single<PutUseTotpLiveNotificationImpl>() bind PutUseTotpLiveNotification::class
 
         single<PutNavItemsConfigImpl>() bind PutNavItemsConfig::class
 

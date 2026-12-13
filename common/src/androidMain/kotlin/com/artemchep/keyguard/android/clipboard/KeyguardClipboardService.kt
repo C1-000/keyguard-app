@@ -10,12 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import android.os.IBinder
 import android.os.Parcelable
 import android.util.Log
+import androidx.annotation.ColorRes
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -23,23 +25,23 @@ import com.artemchep.keyguard.android.Notifications
 import com.artemchep.keyguard.android.downloader.receiver.CopyActionReceiver
 import com.artemchep.keyguard.android.util.getParcelableCompat
 import com.artemchep.keyguard.common.R
-import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.GetClipboardAutoRefresh
 import com.artemchep.keyguard.common.usecase.GetTotpCode
-import com.artemchep.keyguard.common.usecase.GetUseTotpLiveNotification
 import com.artemchep.keyguard.di.KeyguardKoinOwner
 import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.totp.formatCodeStr
+import com.artemchep.keyguard.ui.totp.remainingProgressAt
 import kotlin.coroutines.CoroutineContext
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,11 +57,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
@@ -68,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.parcelize.Parcelize
+import org.jetbrains.compose.resources.getString
 
 class KeyguardClipboardService : Service(), KeyguardKoinOwner {
     companion object {
@@ -167,9 +169,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         val text: String = value,
         val concealed: Boolean,
         val autoCopy: Boolean,
-        val expiration: Instant? = null,
-        /** The full lifetime of the current code; null for non-time-based values. */
-        val period: Duration? = null,
+        val counter: TotpCode.TimeBasedCounter? = null,
     ) {
         enum class Type {
             VALUE,
@@ -191,12 +191,6 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
             .shareIn(scope, SharingStarted.Eagerly, replay = 1)
     }
 
-    private val useTotpLiveNotificationFlow by lazy {
-        val getUseTotpLiveNotification: GetUseTotpLiveNotification by lazy { koin.get() }
-        getUseTotpLiveNotification()
-            .shareIn(scope, SharingStarted.Eagerly, replay = 1)
-    }
-
     private val notificationManager by lazy {
         getSystemService<NotificationManager>()!!
     }
@@ -212,25 +206,19 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
 
     private val actor = scope.actor<Args>(capacity = 16) {
         var previousJob: Job? = null
-        consumeEach {
-            if (it is Args.Cancel) {
-                stopSelf()
-                return@consumeEach
+        consumeEach { args ->
+            val events = when (args) {
+                is Args.CopyValue -> execute(args)
+                is Args.CopyTotpCode -> execute(args) ?: return@consumeEach
+                Args.Cancel -> {
+                    previousJob?.cancel()
+                    stopSelf()
+                    return@consumeEach
+                }
             }
-
-            val flow = execute(it)
-            if (flow != null) {
-                previousJob?.cancel()
-                previousJob = executeFlow2(flow)
-                    .launchIn(scope)
-            }
+            previousJob?.cancel()
+            previousJob = scope.launch { handleCopyEvents(events) }
         }
-    }
-
-    private fun execute(args: Args) = when (args) {
-        is Args.CopyValue -> execute(args)
-        is Args.CopyTotpCode -> execute(args)
-        is Args.Cancel -> null
     }
 
     private fun execute(args: Args.CopyValue): Flow<CopyValueEvent> {
@@ -253,10 +241,6 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         return getTotpCode(token)
             .mapNotNull { it.getOrNull() }
             .map {
-                val (expiration, period) = when (val counter = it.counter) {
-                    is TotpCode.TimeBasedCounter -> counter.expiration to counter.duration
-                    is TotpCode.IncrementBasedCounter -> null to null
-                }
                 CopyValueEvent(
                     type = CopyValueEvent.Type.TOTP,
                     cipherName = args.cipherName,
@@ -264,91 +248,69 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
                     text = it.formatCodeStr(),
                     concealed = false,
                     autoCopy = args.autoCopy,
-                    expiration = expiration,
-                    period = period,
+                    counter = it.counter as? TotpCode.TimeBasedCounter,
                 )
             }
     }
 
-    private fun executeFlow2(flow: Flow<CopyValueEvent>): IO<Any?> = ioEffect {
+    private suspend fun handleCopyEvents(events: Flow<CopyValueEvent>) {
         val autoRefreshDuration = clipboardAutoRefreshFlow.first()
-
-        flow
-            .run {
-                @Suppress("UnnecessaryVariable")
-                val d = autoRefreshDuration
-                if (d.isPositive()) {
-                    takeFor(duration = d)
-                } else {
-                    take(1)
-                }
+        val activeEvents = if (autoRefreshDuration.isPositive()) {
+            events.takeFor(autoRefreshDuration)
+        } else {
+            events.take(1)
+        }
+        activeEvents.collectLatest { event ->
+            if (event.autoCopy) {
+                performCopyToClipboard(event)
             }
-            .mapLatest { event ->
-                val autoCopy = event.autoCopy
-                if (autoCopy) {
-                    performCopyToClipboard(event)
-                }
-                notify(
-                    notificationId = notificationId,
-                    event = event,
-                )
-
-                event
-            }
-            .lastOrNull()
+            notify(event)
+        }
 
         yield()
         stopSelf()
     }
 
-    private suspend fun notify(
-        notificationId: Int,
-        event: CopyValueEvent,
-    ) {
-        val expiration = event.expiration
-        if (expiration != null) {
-            var lastSeconds = 0L
-            var alertOnlyOnce = false
-            do {
-                val now = Clock.System.now()
-                val newSeconds = (expiration - now).inWholeSeconds
-                if (newSeconds != lastSeconds && newSeconds != 0L) {
-                    val notification = createNotification(
-                        type = event.type,
-                        name = event.cipherName,
-                        text = event.text,
-                        value = event.value,
-                        autoCopy = event.autoCopy,
-                        expiration = expiration - now,
-                        period = event.period,
-                        alertOnlyOnce = alertOnlyOnce,
-                    )
-                    startForegroundWithType(notificationId, notification)
-                }
-
-                lastSeconds = newSeconds
-                alertOnlyOnce = true // do not notify about status updates
-                delay(500L)
-            } while (lastSeconds > 0)
+    private suspend fun notify(event: CopyValueEvent) {
+        val builder = createNotificationBuilder(event)
+        val counter = event.counter
+        if (counter == null) {
+            startForegroundWithType(builder.build())
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            val segment = NotificationCompat.ProgressStyle.Segment(PROGRESS_MAX)
+            val style = NotificationCompat.ProgressStyle().addProgressSegment(segment)
+            builder.setStyle(style)
+            postCountdown(builder, counter) { countdown ->
+                segment.setColor(getColor(countdown.progressColorRes))
+                style.setProgress(countdown.progress)
+            }
         } else {
-            val notification = createNotification(
-                type = event.type,
-                name = event.cipherName,
-                text = event.text,
-                value = event.value,
-                autoCopy = event.autoCopy,
-                expiration = null,
-                alertOnlyOnce = false,
-            )
-            startForegroundWithType(notificationId, notification)
+            postCountdown(builder, counter) { countdown ->
+                val icon = countdownIcons.getOrElse(countdown.seconds.toInt()) { R.drawable.ic_number_9_plus }
+                builder
+                    .setSmallIcon(icon)
+                    .setContentText("${event.text} (${countdown.seconds})")
+            }
+        }
+    }
+
+    private suspend inline fun postCountdown(
+        builder: NotificationCompat.Builder,
+        counter: TotpCode.TimeBasedCounter,
+        update: (OtpNotificationCountdown) -> Unit,
+    ) {
+        while (true) {
+            val countdown = counter.notificationCountdownAt(Clock.System.now()) ?: break
+            update(countdown)
+            startForegroundWithType(builder.build())
+            builder.setOnlyAlertOnce(true)
+            // Cross the boundary even when the delay is truncated to whole milliseconds.
+            delay((countdown.nextUpdate - Clock.System.now()).inWholeMilliseconds + 1L)
         }
     }
 
     // https://github.com/AChep/keyguard-app/issues/226
-    private fun startForegroundWithType(
-        notificationId: Int,
-        notification: Notification,
-    ) {
+    private fun startForegroundWithType(notification: Notification) {
         val serviceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         ServiceCompat.startForeground(
             this,
@@ -416,137 +378,124 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
     // Notifications
     //
 
-    private suspend fun createNotification(
-        type: CopyValueEvent.Type,
-        name: String?,
-        text: String,
-        value: String,
-        autoCopy: Boolean,
-        expiration: Duration?,
-        period: Duration? = null,
-        alertOnlyOnce: Boolean,
-        ongoing: Boolean = true,
-    ): Notification {
-        val icon = when (expiration?.inWholeSeconds) {
-            null -> R.drawable.ic_keyguard_logo
-            0L -> R.drawable.ic_number_0
-            1L -> R.drawable.ic_number_1
-            2L -> R.drawable.ic_number_2
-            3L -> R.drawable.ic_number_3
-            4L -> R.drawable.ic_number_4
-            5L -> R.drawable.ic_number_5
-            6L -> R.drawable.ic_number_6
-            7L -> R.drawable.ic_number_7
-            8L -> R.drawable.ic_number_8
-            9L -> R.drawable.ic_number_9
-            else -> R.drawable.ic_number_9_plus
+    private suspend fun createNotificationBuilder(
+        event: CopyValueEvent,
+    ): NotificationCompat.Builder {
+        val liveCounter = event.counter?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA }
+        val title = when (event.type) {
+            CopyValueEvent.Type.TOTP -> if (event.autoCopy) Res.string.copied_otp_code else Res.string.found_otp_code
+            CopyValueEvent.Type.VALUE -> if (event.autoCopy) Res.string.copied_value else Res.string.found_value
         }
-
-        val contentTitle = if (autoCopy) {
-            when (type) {
-                CopyValueEvent.Type.TOTP -> org.jetbrains.compose.resources.getString(Res.string.copied_otp_code)
-                CopyValueEvent.Type.VALUE -> org.jetbrains.compose.resources.getString(Res.string.copied_value)
-            }
-        } else {
-            when (type) {
-                CopyValueEvent.Type.TOTP -> org.jetbrains.compose.resources.getString(Res.string.found_otp_code)
-                CopyValueEvent.Type.VALUE -> org.jetbrains.compose.resources.getString(Res.string.found_value)
-            }
-        }
-        val remainingSeconds = expiration?.inWholeSeconds?.toInt()
-        val live = remainingSeconds != null && useTotpLiveNotificationFlow.first()
-        val contentText = kotlin.run {
-            val suffix = remainingSeconds
-                ?.let { seconds -> " ($seconds)" }
-                .orEmpty()
-            val code = "$text$suffix"
-            // The live notification keeps the entry's name with the code on one
-            // line instead of on the header's sub-text line.
-            if (live && !name.isNullOrBlank()) {
-                "$name $code"
-            } else {
-                code
-            }
-        }
-
-        // Action
-        val copyAction = kotlin.run {
-            val copyAction = kotlin.run {
-                val intent = CopyActionReceiver.cancel(
-                    context = applicationContext,
-                    value = value,
-                )
-                PendingIntent.getBroadcast(
-                    applicationContext,
-                    notificationId,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-            }
-            val copyTitle = org.jetbrains.compose.resources.getString(Res.string.copy)
-            NotificationCompat.Action.Builder(R.drawable.ic_copy, copyTitle, copyAction)
-                .build()
-        }
-        val cancelAction = kotlin.run {
-            val cancelAction = kotlin.run {
-                val intent = getIntent(
-                    context = applicationContext,
-                    args = Args.Cancel,
-                )
-                PendingIntent.getForegroundService(
-                    applicationContext,
-                    notificationId + 1,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-            }
-            val cancelTitle = getString(android.R.string.cancel)
-            NotificationCompat.Action.Builder(R.drawable.ic_cancel, cancelTitle, cancelAction)
-                .build()
-        }
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val copyIntent = PendingIntent.getBroadcast(
+            applicationContext,
+            notificationId,
+            CopyActionReceiver.cancel(applicationContext, event.value),
+            flags,
+        )
+        val copyAction = NotificationCompat.Action.Builder(R.drawable.ic_copy, getString(Res.string.copy), copyIntent)
+            .setAuthenticationRequired(liveCounter != null)
+            .build()
+        val cancelIntent = PendingIntent.getService(
+            applicationContext,
+            notificationId + 1,
+            getIntent(applicationContext, Args.Cancel),
+            flags,
+        )
+        val cancelTitle = getString(android.R.string.cancel)
+        val cancelAction = NotificationCompat.Action.Builder(R.drawable.ic_cancel, cancelTitle, cancelIntent)
+            .build()
 
         val channelId = createNotificationChannel()
         val audioUri = getAudioUri(this)
+        // Keep the entry name with the code on one line for the live notification
+        // instead of on the header's sub-text line.
+        val isLiveTotp = liveCounter != null
+        val contentText = if (isLiveTotp && !event.cipherName.isNullOrBlank()) {
+            "${event.cipherName} ${event.text}"
+        } else {
+            event.text
+        }
         val builder = NotificationCompat.Builder(this, channelId)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentTitle(contentTitle)
+            .setContentTitle(getString(title))
             .setContentText(contentText)
-            .setSubText(if (live) null else name)
+            .setSubText(if (isLiveTotp) null else event.cipherName)
             .addAction(copyAction)
             .addAction(cancelAction)
-            .setSmallIcon(icon)
+            .setSmallIcon(R.drawable.ic_keyguard_logo)
             .setSound(audioUri)
             .setSilent(true)
-            .setOnlyAlertOnce(alertOnlyOnce)
-            .setOngoing(ongoing)
+            .setOngoing(true)
 
-        // Live Updates (Android 16+): a progress bar over the code's remaining
-        // time, and a status bar chip showing just the code (the countdown lives
-        // on the bar). Below Android 16 a plain progress bar instead; with the
-        // setting off the notification stays exactly as it was.
-        if (live && remainingSeconds != null) {
-            val totalSeconds = period?.inWholeSeconds?.toInt()
-            if (totalSeconds != null && totalSeconds > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                val progress = remainingSeconds.coerceIn(0, totalSeconds)
-                builder.setRequestPromotedOngoing(true)
-                builder.setShortCriticalText(value)
-                builder.setStyle(
-                    NotificationCompat.ProgressStyle()
-                        .setStyledByProgress(true)
-                        .setProgress(progress)
-                        .addProgressSegment(
-                            NotificationCompat.ProgressStyle.Segment(totalSeconds),
-                        ),
-                )
-            } else if (totalSeconds != null && totalSeconds > 0) {
-                builder.setProgress(100, remainingSeconds * 100 / totalSeconds, false)
-            }
+        if (liveCounter != null) {
+            // Show the code on the status-bar chip; the countdown stays on the
+            // promoted notification's progress bar and chronometer.
+            builder
+                .setWhen(liveCounter.chronometerBaseMillis)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setShortCriticalText(event.value)
+                .setRequestPromotedOngoing(NotificationManagerCompat.from(this).canPostPromotedNotifications())
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setLocalOnly(true)
+                .setDeleteIntent(cancelIntent)
         }
-        return builder.build()
+        return builder
     }
 
     private fun createNotificationChannel(): String = createNotificationChannel(
         context = this,
         clipboardService = clipboardService,
+    )
+}
+
+private val countdownIcons = intArrayOf(
+    R.drawable.ic_number_0,
+    R.drawable.ic_number_1,
+    R.drawable.ic_number_2,
+    R.drawable.ic_number_3,
+    R.drawable.ic_number_4,
+    R.drawable.ic_number_5,
+    R.drawable.ic_number_6,
+    R.drawable.ic_number_7,
+    R.drawable.ic_number_8,
+    R.drawable.ic_number_9,
+)
+
+internal data class OtpNotificationCountdown(
+    val seconds: Long,
+    val progress: Int,
+    val nextUpdate: Instant,
+) {
+    @get:ColorRes
+    val progressColorRes: Int
+        get() = when {
+            seconds < CRITICAL_SECONDS -> R.color.otp_progress_critical
+            seconds <= WARNING_SECONDS -> R.color.otp_progress_warning
+            else -> R.color.green
+        }
+}
+
+private const val PROGRESS_MAX = 100
+private const val WARNING_SECONDS = 10L
+private const val CRITICAL_SECONDS = 5L
+
+// Android's countdown chronometer drops fractional seconds. Round the display
+// up so the last second reads 00:01 and the transition at expiry reads 00:00.
+// The actual refresh and removal still use the unmodified expiration.
+internal val TotpCode.TimeBasedCounter.chronometerBaseMillis: Long
+    get() = expiration.toEpochMilliseconds() + 1.seconds.inWholeMilliseconds - 1L
+
+internal fun TotpCode.TimeBasedCounter.notificationCountdownAt(now: Instant): OtpNotificationCountdown? {
+    val remaining = expiration - now
+    if (!remaining.isPositive()) return null
+
+    // A code is still valid during its last fractional second.
+    val seconds = ceil(remaining / 1.seconds).toLong()
+    return OtpNotificationCountdown(
+        seconds = seconds,
+        progress = (remainingProgressAt(now) * PROGRESS_MAX).roundToInt(),
+        nextUpdate = expiration - (seconds - 1).seconds,
     )
 }

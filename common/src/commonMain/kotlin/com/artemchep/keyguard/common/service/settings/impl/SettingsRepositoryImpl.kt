@@ -79,7 +79,6 @@ class SettingsRepositoryImpl(
         private const val KEY_AUTOFILL_SAVE_REQUEST = "autofill.save_request"
         private const val KEY_AUTOFILL_SAVE_URI = "autofill.save_uri"
         private const val KEY_PASSKEY_RELAY_SERVER = "passkey.relay_server"
-        private const val KEY_TOTP_LIVE_NOTIFICATION = "totp_live_notification"
         private const val KEY_AUTOFILL_ADVERTISE_PASSKEYS_SUPPORT = "autofill.advertise_passkeys_support"
         private const val KEY_AUTOFILL_ADVERTISE_PASSWORDS_SUPPORT = "autofill.advertise_passwords_support"
         private const val KEY_AUTOFILL_COPY_TOTP = "autofill.copy_totp"
@@ -199,9 +198,6 @@ class SettingsRepositoryImpl(
 
     private val autofillSaveUriPref =
         store.getBoolean(KEY_AUTOFILL_SAVE_URI, false)
-
-    private val useTotpLiveNotificationPref =
-        store.getBoolean(KEY_TOTP_LIVE_NOTIFICATION, true)
 
     private val passkeyRelayServerPref = store.getObject<PasskeyRelayServer?>(
         key = KEY_PASSKEY_RELAY_SERVER,
@@ -667,8 +663,7 @@ class SettingsRepositoryImpl(
             autofillSaveRequestPref,
             autofillSaveUriPref,
             passkeyRelayServerPref,
-            useTotpLiveNotificationPref,
-            autofillCopyTotpPref,
+                  autofillCopyTotpPref,
             vaultPersistPref,
             vaultLockAfterRebootPref,
             vaultTimeoutPref,
@@ -827,11 +822,6 @@ class SettingsRepositoryImpl(
 
     override fun setPasskeyRelayServer(server: PasskeyRelayServer?) = passkeyRelayServerPref
         .setAndCommit(server)
-
-    override fun setUseTotpLiveNotification(enabled: Boolean) = useTotpLiveNotificationPref
-        .setAndCommit(enabled)
-
-    override fun getUseTotpLiveNotification() = useTotpLiveNotificationPref
 
     override fun getAdvertisePasskeysSupport() = advertisePasskeysSupportPref
 

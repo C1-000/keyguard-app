@@ -27,7 +27,6 @@ fun rememberSettingsNotificationItems(
         persistentListOf(
             SettingPaneItem.Item(Setting.PERMISSION_CAMERA),
             SettingPaneItem.Item(Setting.PERMISSION_POST_NOTIFICATION),
-            SettingPaneItem.Item(Setting.TOTP_LIVE_NOTIFICATION),
         )
     }
 }

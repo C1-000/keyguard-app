@@ -77,10 +77,6 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         server: PasskeyRelayServer?,
     ): IO<Unit>
 
-    fun setUseTotpLiveNotification(
-        enabled: Boolean,
-    ): IO<Unit>
-
     fun setAdvertisePasskeysSupport(
         advertisePasskeysSupport: Boolean,
     ): IO<Unit>
